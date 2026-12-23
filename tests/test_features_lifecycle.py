@@ -16,9 +16,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.helpers.event import async_track_time_interval
 
-from custom_components import karlstadsenergi as integration
-from custom_components.karlstadsenergi import sensor
-from custom_components.karlstadsenergi.const import (
+from custom_components import alingsasenergi as integration
+from custom_components.alingsasenergi import sensor
+from custom_components.alingsasenergi.const import (
     CONF_CONTRACTS,
     CONF_ELECTRICITY,
     CONF_SPOT,
@@ -78,7 +78,7 @@ async def test_real_entry_unload_cancels_timers_and_preserves_registry(
 
     api.async_heartbeat.side_effect = heartbeat
     with (
-        patch.object(integration, "KarlstadsenergiApi", return_value=api),
+        patch.object(integration, "AlingsasenergiApi", return_value=api),
         patch.object(integration, "async_track_time_interval", side_effect=track),
         patch.object(integration, "_migrate_waste_unique_ids", new_callable=AsyncMock),
     ):
@@ -184,7 +184,7 @@ async def test_spot_registration_preserves_device_on_feature_reload(
     spot_id = None
     device_id = None
     # The on-disk cache survives the reloads, as it does in a real install.
-    cache = patch("custom_components.karlstadsenergi._DataCache", _persistent_cache({}))
+    cache = patch("custom_components.alingsasenergi._DataCache", _persistent_cache({}))
     cache.start()
     try:
         categories = [selections(CONF_ELECTRICITY, CONF_SPOT), selections(CONF_SPOT)]

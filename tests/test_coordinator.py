@@ -13,17 +13,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.karlstadsenergi import (
-    KarlstadsenergiConsumptionCoordinator,
-    KarlstadsenergiDistrictHeatingCoordinator,
-    KarlstadsenergiSpotPriceCoordinator,
-    KarlstadsenergiWasteCoordinator,
+from custom_components.alingsasenergi import (
+    AlingsasenergiConsumptionCoordinator,
+    AlingsasenergiDistrictHeatingCoordinator,
+    AlingsasenergiSpotPriceCoordinator,
+    AlingsasenergiWasteCoordinator,
 )
 
 # Re-use the shared spot-price helper from conftest
 from tests.conftest import _make_spotprice_entry
 
-parse = KarlstadsenergiSpotPriceCoordinator._parse_spot_data
+parse = AlingsasenergiSpotPriceCoordinator._parse_spot_data
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +190,7 @@ class TestParseSpotDataCurrentPrice:
             _make_spotprice_entry("2026-03-29T10:15:00+0000", 110.0),
         )
         fake_now = datetime(2026, 3, 29, 9, 59, 59, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -205,7 +205,7 @@ class TestParseSpotDataCurrentPrice:
             _make_spotprice_entry("2026-03-29T10:30:00+0000", 120.0),
         )
         fake_now = datetime(2026, 3, 29, 10, 20, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -229,7 +229,7 @@ class TestSaveCookies:
             {"session_cookies": {"ASP.NET_SessionId": "oldval", ".PORTALAUTH": "auth"}}
         )
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies()
 
         hass.config_entries.async_update_entry.assert_called_once()
@@ -247,7 +247,7 @@ class TestSaveCookies:
 
         entry = _make_entry({"session_cookies": same_cookies})
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies()
 
         hass.config_entries.async_update_entry.assert_not_called()
@@ -259,7 +259,7 @@ class TestSaveCookies:
 
         entry = _make_entry({})
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies()
 
         hass.config_entries.async_update_entry.assert_not_called()
@@ -273,14 +273,14 @@ class TestSaveCookies:
 
         entry = _make_entry({"session_cookies": {}})
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies()
 
         hass.config_entries.async_update_entry.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
-# KarlstadsenergiWasteCoordinator -- _async_update_data
+# AlingsasenergiWasteCoordinator -- _async_update_data
 # ---------------------------------------------------------------------------
 
 
@@ -301,7 +301,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_dates = AsyncMock(return_value={"42": "2026-04-15"})
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         result = await coord._async_update_data()
 
         assert result["services"] == [service]
@@ -319,7 +319,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_services = AsyncMock(return_value=[])
         api.async_get_next_flex_dates = AsyncMock(return_value=fallback)
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         result = await coord._async_update_data()
 
         assert result["services"] == []
@@ -345,7 +345,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_dates = AsyncMock(return_value={})
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         result = await coord._async_update_data()
 
         service_ids = [s["FlexServiceId"] for s in result["services"]]
@@ -354,7 +354,7 @@ class TestWasteCoordinatorUpdate:
 
     @pytest.mark.asyncio
     async def test_skips_skip_group_names(self) -> None:
-        from custom_components.karlstadsenergi.const import SKIP_GROUP_NAMES
+        from custom_components.alingsasenergi.const import SKIP_GROUP_NAMES
 
         hass = _make_hass()
         api = _make_api()
@@ -375,7 +375,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_dates = AsyncMock(return_value={})
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         result = await coord._async_update_data()
 
         service_ids = [s["FlexServiceId"] for s in result["services"]]
@@ -386,18 +386,18 @@ class TestWasteCoordinatorUpdate:
     async def test_raises_config_entry_auth_failed_on_auth_error(self) -> None:
         from homeassistant.exceptions import ConfigEntryAuthFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         hass = _make_hass()
         api = _make_api()
         entry = _make_entry()
 
         api.async_get_flex_services = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("session expired")
+            side_effect=AlingsasenergiAuthError("session expired")
         )
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
 
         with pytest.raises(ConfigEntryAuthFailed):
             await coord._async_update_data()
@@ -406,7 +406,7 @@ class TestWasteCoordinatorUpdate:
     async def test_raises_update_failed_on_connection_error(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = _make_hass()
         api = _make_api()
@@ -414,10 +414,10 @@ class TestWasteCoordinatorUpdate:
 
         api.async_get_flex_services = AsyncMock(return_value=[])
         api.async_get_next_flex_dates = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("timeout")
+            side_effect=AlingsasenergiConnectionError("timeout")
         )
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
 
         with pytest.raises(UpdateFailed):
             await coord._async_update_data()
@@ -442,7 +442,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_dates = AsyncMock(return_value={})
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         await coord._async_update_data()
 
         # bad service passes filtering (Aktiv, not in SKIP_GROUP_NAMES) but
@@ -461,7 +461,7 @@ class TestWasteCoordinatorUpdate:
         api.async_get_flex_services = AsyncMock(return_value=[])
         api.async_get_next_flex_dates = AsyncMock(return_value=[])
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies = MagicMock()
 
         await coord._async_update_data()
@@ -472,7 +472,7 @@ class TestWasteCoordinatorUpdate:
     async def test_saves_cookies_even_on_update_failure(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = _make_hass()
         api = _make_api()
@@ -480,10 +480,10 @@ class TestWasteCoordinatorUpdate:
 
         api.async_get_flex_services = AsyncMock(return_value=[])
         api.async_get_next_flex_dates = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("timeout")
+            side_effect=AlingsasenergiConnectionError("timeout")
         )
 
-        coord = KarlstadsenergiWasteCoordinator(hass, api, 6, entry)
+        coord = AlingsasenergiWasteCoordinator(hass, api, 6, entry)
         coord._save_cookies = MagicMock()
 
         with pytest.raises(UpdateFailed):
@@ -507,7 +507,7 @@ class TestWidenStartDate:
             "StartDate": "/Date(1711920000000)/",
             "ContractsStartDate": "/Date(1577836800000)/",  # 2020-01-01
         }
-        result = KarlstadsenergiConsumptionCoordinator._widen_start_date(model, 2)
+        result = AlingsasenergiConsumptionCoordinator._widen_start_date(model, 2)
         match = re.search(r"/Date\((\d+)\)/", result["StartDate"])
         assert match
         epoch_ms = int(match.group(1))
@@ -526,7 +526,7 @@ class TestWidenStartDate:
             "StartDate": "/Date(1711920000000)/",
             "ContractsStartDate": "/Date(1672531200000)/",  # 2023-01-01 UTC
         }
-        result = KarlstadsenergiConsumptionCoordinator._widen_start_date(model, 10)
+        result = AlingsasenergiConsumptionCoordinator._widen_start_date(model, 10)
         match = re.search(r"/Date\((\d+)\)/", result["StartDate"])
         assert match
         epoch_ms = int(match.group(1))
@@ -569,7 +569,7 @@ class TestDistrictHeatingCoordinatorAvailability:
         entry = _make_entry()
         el_coord = _make_el_coordinator(model=None)
 
-        coord = KarlstadsenergiDistrictHeatingCoordinator(
+        coord = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             1,
@@ -587,7 +587,7 @@ class TestDistrictHeatingCoordinatorAvailability:
         entry = _make_entry()
         el_coord = _make_el_coordinator(model=_dh_model_with_utilities("E"))
 
-        coord = KarlstadsenergiDistrictHeatingCoordinator(
+        coord = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             1,
@@ -612,7 +612,7 @@ class TestDistrictHeatingCoordinatorAvailability:
         api.async_get_monthly_consumption = AsyncMock(return_value={})
         api.async_get_fee_consumption = AsyncMock(return_value={})
 
-        coord = KarlstadsenergiDistrictHeatingCoordinator(
+        coord = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             1,
@@ -638,7 +638,7 @@ class TestDistrictHeatingCoordinatorAvailability:
         api.async_get_monthly_consumption = AsyncMock(return_value={})
         api.async_get_fee_consumption = AsyncMock(return_value={})
 
-        coord = KarlstadsenergiDistrictHeatingCoordinator(
+        coord = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             1,
@@ -673,7 +673,7 @@ class TestDistrictHeatingCoordinatorAvailability:
         api.async_get_monthly_consumption = AsyncMock(return_value={})
         api.async_get_fee_consumption = AsyncMock(return_value={})
 
-        coord = KarlstadsenergiDistrictHeatingCoordinator(
+        coord = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             1,
@@ -692,16 +692,16 @@ class TestDistrictHeatingCoordinatorAvailability:
 class TestDistrictHeatingHasUtility:
     def test_detects_dh_utility(self) -> None:
         model = _dh_model_with_utilities("E", "F")
-        assert KarlstadsenergiDistrictHeatingCoordinator._has_district_heating(model)
+        assert AlingsasenergiDistrictHeatingCoordinator._has_district_heating(model)
 
     def test_no_dh_when_only_electricity(self) -> None:
         model = _dh_model_with_utilities("E")
-        assert not KarlstadsenergiDistrictHeatingCoordinator._has_district_heating(model)
+        assert not AlingsasenergiDistrictHeatingCoordinator._has_district_heating(model)
 
     def test_no_dh_when_empty_utilities(self) -> None:
         model = {"SelectedSiteGroupNode": {"Utilities": []}}
-        assert not KarlstadsenergiDistrictHeatingCoordinator._has_district_heating(model)
+        assert not AlingsasenergiDistrictHeatingCoordinator._has_district_heating(model)
 
     def test_no_dh_when_missing_node(self) -> None:
         model = {}
-        assert not KarlstadsenergiDistrictHeatingCoordinator._has_district_heating(model)
+        assert not AlingsasenergiDistrictHeatingCoordinator._has_district_heating(model)

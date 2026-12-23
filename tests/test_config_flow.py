@@ -15,17 +15,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     AUTH_BANKID,
     AUTH_PASSWORD,
-    KarlstadsenergiConnectionError,
+    AlingsasenergiConnectionError,
 )
-from custom_components.karlstadsenergi.config_flow import (
+from custom_components.alingsasenergi.config_flow import (
     _QR_STORE,
-    KarlstadsenergiBankIDQRView,
-    KarlstadsenergiConfigFlow,
+    AlingsasenergiBankIDQRView,
+    AlingsasenergiConfigFlow,
 )
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     CONF_AUTH_METHOD,
     CONF_PERSONNUMMER,
 )
@@ -35,9 +35,9 @@ from custom_components.karlstadsenergi.const import (
 # ---------------------------------------------------------------------------
 
 
-def _make_flow(source: str = "user") -> KarlstadsenergiConfigFlow:
+def _make_flow(source: str = "user") -> AlingsasenergiConfigFlow:
     """Create a config flow instance with a minimal mock hass."""
-    flow = KarlstadsenergiConfigFlow()
+    flow = AlingsasenergiConfigFlow()
     hass = MagicMock()
     hass.data = {}
     hass.config_entries = MagicMock()
@@ -169,7 +169,7 @@ class TestStepBankidPersonnummer:
         )
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_bankid_personnummer(
@@ -203,16 +203,16 @@ class TestStepPassword:
 
     @pytest.mark.asyncio
     async def test_auth_error_shows_invalid_auth(self) -> None:
-        """When the API raises KarlstadsenergiAuthError, show invalid_auth."""
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        """When the API raises AlingsasenergiAuthError, show invalid_auth."""
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         flow = _make_flow()
         flow.async_set_unique_id = AsyncMock()
         flow._abort_if_unique_id_configured = MagicMock()
 
-        mock_api = _mock_password_api(auth_side_effect=KarlstadsenergiAuthError("bad credentials"))
+        mock_api = _mock_password_api(auth_side_effect=AlingsasenergiAuthError("bad credentials"))
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_password(
@@ -226,17 +226,17 @@ class TestStepPassword:
     @pytest.mark.asyncio
     async def test_locked_account_shows_account_locked(self) -> None:
         """A locked account must show account_locked, not invalid_auth."""
-        from custom_components.karlstadsenergi.api import (
-            KarlstadsenergiAccountLockedError,
+        from custom_components.alingsasenergi.api import (
+            AlingsasenergiAccountLockedError,
         )
 
         flow = _make_flow()
         flow.async_set_unique_id = AsyncMock()
         flow._abort_if_unique_id_configured = MagicMock()
 
-        mock_api = _mock_password_api(auth_side_effect=KarlstadsenergiAccountLockedError("locked"))
+        mock_api = _mock_password_api(auth_side_effect=AlingsasenergiAccountLockedError("locked"))
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_password(
@@ -248,15 +248,15 @@ class TestStepPassword:
 
     @pytest.mark.asyncio
     async def test_connection_error_shows_cannot_connect(self) -> None:
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         flow = _make_flow()
         flow.async_set_unique_id = AsyncMock()
         flow._abort_if_unique_id_configured = MagicMock()
 
-        mock_api = _mock_password_api(auth_side_effect=KarlstadsenergiConnectionError("timeout"))
+        mock_api = _mock_password_api(auth_side_effect=AlingsasenergiConnectionError("timeout"))
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_password(
@@ -274,7 +274,7 @@ class TestStepPassword:
 
         mock_api = _mock_password_api()
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_password(
@@ -315,7 +315,7 @@ class TestStepPassword:
 
         mock_api = _mock_password_api()
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_password(
@@ -334,11 +334,11 @@ class TestStepPassword:
 
 class TestOptionsFlow:
     def _make_options_flow(self) -> Any:
-        from custom_components.karlstadsenergi.config_flow import (
-            KarlstadsenergiOptionsFlow,
+        from custom_components.alingsasenergi.config_flow import (
+            AlingsasenergiOptionsFlow,
         )
 
-        flow = KarlstadsenergiOptionsFlow()
+        flow = AlingsasenergiOptionsFlow()
         flow.hass = MagicMock()
         entry = MagicMock()
         entry.data = {}
@@ -356,7 +356,7 @@ class TestOptionsFlow:
 
     @pytest.mark.asyncio
     async def test_valid_interval_creates_entry(self) -> None:
-        from custom_components.karlstadsenergi.const import CONF_UPDATE_INTERVAL
+        from custom_components.alingsasenergi.const import CONF_UPDATE_INTERVAL
 
         flow = self._make_options_flow()
         result = await flow.async_step_init(user_input={CONF_UPDATE_INTERVAL: 12})
@@ -365,7 +365,7 @@ class TestOptionsFlow:
 
     @pytest.mark.asyncio
     async def test_valid_history_years_creates_entry(self) -> None:
-        from custom_components.karlstadsenergi.const import (
+        from custom_components.alingsasenergi.const import (
             CONF_HISTORY_YEARS,
             CONF_UPDATE_INTERVAL,
         )
@@ -379,7 +379,7 @@ class TestOptionsFlow:
 
     @pytest.mark.asyncio
     async def test_history_years_too_low_shows_error(self) -> None:
-        from custom_components.karlstadsenergi.const import (
+        from custom_components.alingsasenergi.const import (
             CONF_HISTORY_YEARS,
             CONF_UPDATE_INTERVAL,
         )
@@ -393,7 +393,7 @@ class TestOptionsFlow:
 
     @pytest.mark.asyncio
     async def test_history_years_too_high_shows_error(self) -> None:
-        from custom_components.karlstadsenergi.const import (
+        from custom_components.alingsasenergi.const import (
             CONF_HISTORY_YEARS,
             CONF_UPDATE_INTERVAL,
         )
@@ -407,7 +407,7 @@ class TestOptionsFlow:
 
     @pytest.mark.asyncio
     async def test_values_coerced_to_int(self) -> None:
-        from custom_components.karlstadsenergi.const import (
+        from custom_components.alingsasenergi.const import (
             CONF_HISTORY_YEARS,
             CONF_UPDATE_INTERVAL,
         )
@@ -565,7 +565,7 @@ class TestStepReauthConfirm:
         )
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_reauth_confirm(
@@ -647,7 +647,7 @@ class TestStepBankid:
 
         mock_api = _make_bankid_api()
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             # user_input is a Submit (dict), but there is no live order yet
@@ -671,11 +671,11 @@ class TestStepBankid:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
                 return_value=mock_api,
             ),
             patch(
-                "custom_components.karlstadsenergi.config_flow.asyncio.sleep",
+                "custom_components.alingsasenergi.config_flow.asyncio.sleep",
                 new=AsyncMock(),
             ),
         ):
@@ -698,9 +698,9 @@ class TestStepBankid:
         flow._bankid_init = {}
 
         mock_api = _make_bankid_api()
-        mock_api.bankid_initiate = AsyncMock(side_effect=KarlstadsenergiConnectionError("boom"))
+        mock_api.bankid_initiate = AsyncMock(side_effect=AlingsasenergiConnectionError("boom"))
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_bankid(user_input=None)
@@ -717,7 +717,7 @@ class TestStepBankid:
 
         mock_api = _make_bankid_api(qr_b64=png)
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_bankid(user_input=None)
@@ -732,7 +732,7 @@ class TestBankIDQRView:
     @pytest.mark.asyncio
     async def test_known_token_returns_png(self) -> None:
         _QR_STORE["tok-known"] = b"imgbytes"
-        view = KarlstadsenergiBankIDQRView()
+        view = AlingsasenergiBankIDQRView()
         resp = await view.get(MagicMock(), "tok-known")
         assert resp.status == 200
         assert resp.body == b"imgbytes"
@@ -741,7 +741,7 @@ class TestBankIDQRView:
 
     @pytest.mark.asyncio
     async def test_unknown_token_returns_404(self) -> None:
-        view = KarlstadsenergiBankIDQRView()
+        view = AlingsasenergiBankIDQRView()
         resp = await view.get(MagicMock(), "tok-missing")
         assert resp.status == 404
 
@@ -750,7 +750,7 @@ class TestNormalizePersonnummer:
     """10-digit input must be expanded to the 12-digit form the portal wants."""
 
     def test_twelve_digits_passthrough(self) -> None:
-        from custom_components.karlstadsenergi.config_flow import (
+        from custom_components.alingsasenergi.config_flow import (
             _normalize_personnummer,
         )
 
@@ -759,7 +759,7 @@ class TestNormalizePersonnummer:
     def test_ten_digits_get_2000_century_for_recent_year(self) -> None:
         from unittest.mock import patch
 
-        from custom_components.karlstadsenergi import config_flow
+        from custom_components.alingsasenergi import config_flow
 
         # current year 2026 -> yy=05 (<=26) resolves to 2005
         fake_now = MagicMock()
@@ -771,7 +771,7 @@ class TestNormalizePersonnummer:
     def test_ten_digits_get_1900_century_for_old_year(self) -> None:
         from unittest.mock import patch
 
-        from custom_components.karlstadsenergi import config_flow
+        from custom_components.alingsasenergi import config_flow
 
         # current year 2026 -> yy=27 (>26) resolves to 1927
         fake_now = MagicMock()
@@ -783,7 +783,7 @@ class TestNormalizePersonnummer:
     def test_tail_preserved(self) -> None:
         from unittest.mock import patch
 
-        from custom_components.karlstadsenergi import config_flow
+        from custom_components.alingsasenergi import config_flow
 
         fake_now = MagicMock()
         fake_now.year = 2026
@@ -800,7 +800,7 @@ class TestBankidQrStoreNoLeak:
     async def test_pending_retry_evicts_old_qr_token(self) -> None:
         import base64 as _b64
 
-        from custom_components.karlstadsenergi.config_flow import _QR_STORE
+        from custom_components.alingsasenergi.config_flow import _QR_STORE
 
         png = _b64.b64encode(b"PNG").decode("ascii")
         flow = _make_flow()
@@ -832,11 +832,11 @@ class TestBankidQrStoreNoLeak:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
                 return_value=mock_api,
             ),
             patch(
-                "custom_components.karlstadsenergi.config_flow.asyncio.sleep",
+                "custom_components.alingsasenergi.config_flow.asyncio.sleep",
                 new=AsyncMock(),
             ),
         ):
@@ -873,7 +873,7 @@ class TestBankidFreshOrderPerEntry:
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             r1 = await flow.async_step_bankid(user_input=None)  # first show

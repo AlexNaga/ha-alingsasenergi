@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     CONTRACT_TYPE_SLUG,
     FEE_CONSUMPTION,
     FEE_POWER,
@@ -17,7 +17,7 @@ from custom_components.karlstadsenergi.const import (
     WASTE_TYPE_SLUG,
     slug_for_waste_type,
 )
-from custom_components.karlstadsenergi.sensor import (
+from custom_components.alingsasenergi.sensor import (
     _extract_fee_months,
     _extract_fee_series,
     _slug_for_contract,

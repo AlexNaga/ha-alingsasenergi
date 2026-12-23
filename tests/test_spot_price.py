@@ -1,4 +1,4 @@
-"""Tests for KarlstadsenergiSpotPriceCoordinator._parse_spot_data().
+"""Tests for AlingsasenergiSpotPriceCoordinator._parse_spot_data().
 
 All tests call the static method directly -- no HA instance needed.
 """
@@ -13,13 +13,13 @@ import pytest
 
 # Import the static method via the class; we don't need to instantiate.
 # sys.path manipulation is not required because pytest is run from the repo root.
-from custom_components.karlstadsenergi import KarlstadsenergiSpotPriceCoordinator
+from custom_components.alingsasenergi import AlingsasenergiSpotPriceCoordinator
 
 # M3: _make_spotprice_entry is consolidated in conftest.py to avoid duplication.
 # Import directly since it is a plain function, not a pytest fixture.
 from tests.conftest import _make_spotprice_entry
 
-parse = KarlstadsenergiSpotPriceCoordinator._parse_spot_data
+parse = AlingsasenergiSpotPriceCoordinator._parse_spot_data
 
 
 # ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ class TestCurrentPriceSelection:
             _make_spotprice_entry("2026-03-28T10:45:00+0000", 130.0),
         )
         fake_now = datetime(2026, 3, 28, 10, 20, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -140,7 +140,7 @@ class TestCurrentPriceSelection:
             _make_spotprice_entry("2026-03-28T10:15:00+0000", 200.0),
         )
         fake_now = datetime(2026, 3, 28, 10, 0, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -154,7 +154,7 @@ class TestCurrentPriceSelection:
             _make_spotprice_entry("2026-03-28T10:15:00+0000", 200.0),
         )
         fake_now = datetime(2026, 3, 28, 10, 20, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -188,7 +188,7 @@ class TestCurrentPriceSelection:
         )
         # 'now' is at 23:50 UTC on 2026-03-28, should fall in 23:45 bucket
         fake_now = datetime(2026, 3, 28, 23, 50, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -202,7 +202,7 @@ class TestCurrentPriceSelection:
             _make_spotprice_entry("2026-03-28T10:15:00+0000", 110.0),
         )
         fake_now = datetime(2026, 3, 28, 9, 59, 59, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)
@@ -223,7 +223,7 @@ class TestStaleFlag:
             _make_spotprice_entry("2026-03-28T10:15:00+0000", 110.0),
         )
         fake_now = datetime(2026, 3, 28, 10, 5, 0, tzinfo=UTC)
-        with patch("custom_components.karlstadsenergi.datetime") as mock_dt:
+        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
             mock_dt.now.return_value = fake_now
             mock_dt.fromisoformat = datetime.fromisoformat
             result = parse(data)

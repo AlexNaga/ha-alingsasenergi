@@ -1,0 +1,14 @@
+{
+  "domain": "alingsasenergi",
+  "name": "Alingsås Energi",
+  "codeowners": ["@AlexNaga"],
+  "config_flow": true,
+  "dependencies": ["http", "recorder"],
+  "documentation": "https://github.com/AlexNaga/ha-alingsasenergi",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/AlexNaga/ha-alingsasenergi/issues",
+  "loggers": ["custom_components.alingsasenergi"],
+  "requirements": [],
+  "version": "0.1.0"
+}

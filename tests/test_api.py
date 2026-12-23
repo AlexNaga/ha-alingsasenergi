@@ -1,4 +1,4 @@
-"""Tests for api.py -- _parse_aspnet_response and KarlstadsenergiApi."""
+"""Tests for api.py -- _parse_aspnet_response and AlingsasenergiApi."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import pytest
 
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     AUTH_BANKID,
     AUTH_PASSWORD,
-    KarlstadsenergiAccountLockedError,
-    KarlstadsenergiApi,
-    KarlstadsenergiApiError,
-    KarlstadsenergiAuthError,
-    KarlstadsenergiConnectionError,
+    AlingsasenergiAccountLockedError,
+    AlingsasenergiApi,
+    AlingsasenergiApiError,
+    AlingsasenergiAuthError,
+    AlingsasenergiConnectionError,
     _normalize_fee_series,
     _parse_aspnet_response,
 )
@@ -76,37 +76,37 @@ class TestParseAspnetResponse:
 
 
 # ---------------------------------------------------------------------------
-# KarlstadsenergiApi constructor
+# AlingsasenergiApi constructor
 # ---------------------------------------------------------------------------
 
 
 class TestApiConstructor:
     def test_stores_personnummer(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "testpass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "testpass")
         assert api._personnummer == "1234567890"
 
     def test_stores_auth_method(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "testpass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "testpass")
         assert api._auth_method == AUTH_PASSWORD
 
     def test_stores_password(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "secret")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "secret")
         assert api._password == "secret"
 
     def test_defaults_to_bankid_auth(self) -> None:
-        api = KarlstadsenergiApi("1234567890")
+        api = AlingsasenergiApi("1234567890")
         assert api._auth_method == AUTH_BANKID
 
     def test_session_initially_none(self) -> None:
-        api = KarlstadsenergiApi("1234567890")
+        api = AlingsasenergiApi("1234567890")
         assert api._session is None
 
     def test_not_authenticated_initially(self) -> None:
-        api = KarlstadsenergiApi("1234567890")
+        api = AlingsasenergiApi("1234567890")
         assert api._authenticated is False
 
     def test_saved_cookies_initially_none(self) -> None:
-        api = KarlstadsenergiApi("1234567890")
+        api = AlingsasenergiApi("1234567890")
         assert api._saved_cookies is None
 
 
@@ -117,7 +117,7 @@ class TestApiConstructor:
 
 class TestSessionCookies:
     def test_set_session_cookies_stores_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         cookies = {"ASP.NET_SessionId": "abc123", ".PORTALAUTH": "xyz"}
         api.set_session_cookies(cookies)
         assert api._saved_cookies == cookies
@@ -129,22 +129,22 @@ class TestSessionCookies:
         the session restored the cookies, which is fatal for BankID (no
         non-interactive re-auth). See set_session_cookies docstring.
         """
-        api = KarlstadsenergiApi("1234567890")  # defaults to BankID
+        api = AlingsasenergiApi("1234567890")  # defaults to BankID
         assert api._authenticated is False
         api.set_session_cookies({"ASP.NET_SessionId": "abc", ".PORTALAUTH": "xyz"})
         assert api._authenticated is True
 
     def test_set_session_cookies_empty_does_not_authenticate(self) -> None:
-        api = KarlstadsenergiApi("1234567890")
+        api = AlingsasenergiApi("1234567890")
         api.set_session_cookies({})
         assert api._authenticated is False
 
     def test_get_session_cookies_returns_empty_when_no_session(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         assert api.get_session_cookies() == {}
 
     def test_get_session_cookies_returns_empty_when_session_closed(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = True
         api._session = mock_session
@@ -159,14 +159,14 @@ class TestSessionCookies:
 class TestEnsureSession:
     @pytest.mark.asyncio
     async def test_creates_new_session_when_none(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
-        with patch("custom_components.karlstadsenergi.api.aiohttp.ClientSession") as mock_cls:
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        with patch("custom_components.alingsasenergi.api.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_session.closed = False
             mock_jar = MagicMock()
             mock_session.cookie_jar = mock_jar
             mock_cls.return_value = mock_session
-            with patch("custom_components.karlstadsenergi.api.aiohttp.CookieJar") as mock_jar_cls:
+            with patch("custom_components.alingsasenergi.api.aiohttp.CookieJar") as mock_jar_cls:
                 mock_jar_cls.return_value = mock_jar
                 session = await api._ensure_session()
         assert session is mock_session
@@ -174,7 +174,7 @@ class TestEnsureSession:
 
     @pytest.mark.asyncio
     async def test_reuses_existing_open_session(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = False
         api._session = mock_session
@@ -183,18 +183,18 @@ class TestEnsureSession:
 
     @pytest.mark.asyncio
     async def test_creates_new_session_when_closed(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         closed_session = MagicMock()
         closed_session.closed = True
         api._session = closed_session
 
-        with patch("custom_components.karlstadsenergi.api.aiohttp.ClientSession") as mock_cls:
+        with patch("custom_components.alingsasenergi.api.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_session.closed = False
             mock_jar = MagicMock()
             mock_session.cookie_jar = mock_jar
             mock_cls.return_value = mock_session
-            with patch("custom_components.karlstadsenergi.api.aiohttp.CookieJar") as mock_jar_cls:
+            with patch("custom_components.alingsasenergi.api.aiohttp.CookieJar") as mock_jar_cls:
                 mock_jar_cls.return_value = mock_jar
                 session = await api._ensure_session()
 
@@ -202,16 +202,16 @@ class TestEnsureSession:
 
     @pytest.mark.asyncio
     async def test_restores_saved_cookies_on_new_session(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api.set_session_cookies({"ASP.NET_SessionId": "abc"})
 
-        with patch("custom_components.karlstadsenergi.api.aiohttp.ClientSession") as mock_cls:
+        with patch("custom_components.alingsasenergi.api.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_session.closed = False
             mock_jar = MagicMock()
             mock_session.cookie_jar = mock_jar
             mock_cls.return_value = mock_session
-            with patch("custom_components.karlstadsenergi.api.aiohttp.CookieJar") as mock_jar_cls:
+            with patch("custom_components.alingsasenergi.api.aiohttp.CookieJar") as mock_jar_cls:
                 mock_jar_cls.return_value = mock_jar
                 await api._ensure_session()
 
@@ -220,16 +220,16 @@ class TestEnsureSession:
 
     @pytest.mark.asyncio
     async def test_sets_authenticated_true_when_cookies_restored(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api.set_session_cookies({"ASP.NET_SessionId": "abc"})
 
-        with patch("custom_components.karlstadsenergi.api.aiohttp.ClientSession") as mock_cls:
+        with patch("custom_components.alingsasenergi.api.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_session.closed = False
             mock_jar = MagicMock()
             mock_session.cookie_jar = mock_jar
             mock_cls.return_value = mock_session
-            with patch("custom_components.karlstadsenergi.api.aiohttp.CookieJar") as mock_jar_cls:
+            with patch("custom_components.alingsasenergi.api.aiohttp.CookieJar") as mock_jar_cls:
                 mock_jar_cls.return_value = mock_jar
                 await api._ensure_session()
 
@@ -237,15 +237,15 @@ class TestEnsureSession:
 
     @pytest.mark.asyncio
     async def test_does_not_set_authenticated_without_cookies(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
 
-        with patch("custom_components.karlstadsenergi.api.aiohttp.ClientSession") as mock_cls:
+        with patch("custom_components.alingsasenergi.api.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_session.closed = False
             mock_jar = MagicMock()
             mock_session.cookie_jar = mock_jar
             mock_cls.return_value = mock_session
-            with patch("custom_components.karlstadsenergi.api.aiohttp.CookieJar") as mock_jar_cls:
+            with patch("custom_components.alingsasenergi.api.aiohttp.CookieJar") as mock_jar_cls:
                 mock_jar_cls.return_value = mock_jar
                 await api._ensure_session()
 
@@ -260,20 +260,20 @@ class TestEnsureSession:
 class TestAuthenticate:
     @pytest.mark.asyncio
     async def test_routes_to_password_for_password_method(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "testpass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "testpass")
         api.authenticate_password = AsyncMock(return_value=True)
         await api.authenticate()
         api.authenticate_password.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_routes_to_bankid_for_bankid_method(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
-        with pytest.raises(KarlstadsenergiAuthError, match="BankID requires interactive"):
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
+        with pytest.raises(AlingsasenergiAuthError, match="BankID requires interactive"):
             await api.authenticate()
 
     @pytest.mark.asyncio
     async def test_returns_true_if_already_authenticated(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api.authenticate_password = AsyncMock(return_value=True)
         result = await api.authenticate()
@@ -282,11 +282,11 @@ class TestAuthenticate:
 
     @pytest.mark.asyncio
     async def test_propagates_auth_error_from_password(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "wrong")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "wrong")
         api.authenticate_password = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("bad credentials")
+            side_effect=AlingsasenergiAuthError("bad credentials")
         )
-        with pytest.raises(KarlstadsenergiAuthError):
+        with pytest.raises(AlingsasenergiAuthError):
             await api.authenticate()
 
 
@@ -298,7 +298,7 @@ class TestAuthenticate:
 class TestAsyncClose:
     @pytest.mark.asyncio
     async def test_closes_open_session(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = False
         mock_session.close = AsyncMock()
@@ -311,7 +311,7 @@ class TestAsyncClose:
 
     @pytest.mark.asyncio
     async def test_sets_authenticated_false_after_close(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = False
         mock_session.close = AsyncMock()
@@ -324,7 +324,7 @@ class TestAsyncClose:
 
     @pytest.mark.asyncio
     async def test_sets_session_to_none_after_close(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = False
         mock_session.close = AsyncMock()
@@ -336,13 +336,13 @@ class TestAsyncClose:
 
     @pytest.mark.asyncio
     async def test_no_error_when_no_session(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         # Should not raise
         await api.async_close()
 
     @pytest.mark.asyncio
     async def test_no_error_when_session_already_closed(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_session = MagicMock()
         mock_session.closed = True
         mock_session.close = AsyncMock()
@@ -376,7 +376,7 @@ def _make_cm_session_get(mock_resp: MagicMock) -> MagicMock:
 class TestAsyncHeartbeat:
     @pytest.mark.asyncio
     async def test_returns_true_on_200(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_resp = MagicMock()
         mock_resp.status = 200
 
@@ -387,7 +387,7 @@ class TestAsyncHeartbeat:
 
     @pytest.mark.asyncio
     async def test_returns_false_on_exception(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
 
         cm = MagicMock()
         cm.__aenter__ = AsyncMock(side_effect=Exception("timeout"))
@@ -403,7 +403,7 @@ class TestAsyncHeartbeat:
 
     @pytest.mark.asyncio
     async def test_returns_false_on_non_200(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_resp = MagicMock()
         mock_resp.status = 503
 
@@ -420,7 +420,7 @@ class TestAsyncHeartbeat:
         it would hit the logout page (200) and both mask the death and tear the
         session down server-side.
         """
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_resp = MagicMock()
         mock_resp.status = 302
         mock_resp.headers = {"Location": "/Logout.aspx?type=SessionTimeout"}
@@ -440,7 +440,7 @@ class TestAsyncHeartbeat:
         the heartbeat uses the same rule so a non-logout expiry redirect is
         not misread as alive (which would persist a dead session's cookies).
         """
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         mock_resp = MagicMock()
         mock_resp.status = 302
         mock_resp.headers = {"Location": "/Start.aspx"}
@@ -459,7 +459,7 @@ class TestAsyncHeartbeat:
 class TestAsyncGetNextFlexDates:
     @pytest.mark.asyncio
     async def test_returns_list_when_result_is_list(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         expected = [{"Date": "2026-04-15", "Type": "Mat- och restavfall"}]
         api._request = AsyncMock(return_value=expected)
 
@@ -468,7 +468,7 @@ class TestAsyncGetNextFlexDates:
 
     @pytest.mark.asyncio
     async def test_returns_empty_list_when_result_is_not_list(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._request = AsyncMock(return_value={"unexpected": "dict"})
 
         result = await api.async_get_next_flex_dates()
@@ -476,7 +476,7 @@ class TestAsyncGetNextFlexDates:
 
     @pytest.mark.asyncio
     async def test_returns_empty_list_on_none_result(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._request = AsyncMock(return_value=None)
 
         result = await api.async_get_next_flex_dates()
@@ -485,7 +485,7 @@ class TestAsyncGetNextFlexDates:
     @pytest.mark.asyncio
     async def test_parses_json_string_result(self) -> None:
         """If _request returns a JSON string, it should be re-parsed."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         import json
 
         raw_list = [{"Date": "2026-04-15", "Type": "Mat- och restavfall"}]
@@ -503,7 +503,7 @@ class TestAsyncGetNextFlexDates:
 class TestAsyncGetFlexDates:
     @pytest.mark.asyncio
     async def test_returns_empty_when_no_service_ids(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._request = AsyncMock()
 
         result = await api.async_get_flex_dates([])
@@ -512,7 +512,7 @@ class TestAsyncGetFlexDates:
 
     @pytest.mark.asyncio
     async def test_returns_dict_when_result_is_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         expected = {"123": "2026-04-15"}
         api._request = AsyncMock(return_value=expected)
 
@@ -521,7 +521,7 @@ class TestAsyncGetFlexDates:
 
     @pytest.mark.asyncio
     async def test_returns_empty_when_result_is_not_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._request = AsyncMock(return_value=[1, 2, 3])
 
         result = await api.async_get_flex_dates([123])
@@ -529,7 +529,7 @@ class TestAsyncGetFlexDates:
 
     @pytest.mark.asyncio
     async def test_joins_multiple_service_ids_with_pipe(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._request = AsyncMock(return_value={})
 
         await api.async_get_flex_dates([1, 2, 3])
@@ -546,8 +546,8 @@ class TestAsyncGetFlexDates:
 class TestAuthenticatePassword:
     """authenticate_password maps the portal LoginResultStatus correctly."""
 
-    def _api_with_login_response(self, response_d: Any) -> KarlstadsenergiApi:
-        api = KarlstadsenergiApi("1234567", AUTH_PASSWORD, "pw")
+    def _api_with_login_response(self, response_d: Any) -> AlingsasenergiApi:
+        api = AlingsasenergiApi("1234567", AUTH_PASSWORD, "pw")
         mock_session = MagicMock()
         mock_session.cookie_jar = MagicMock()
         api._ensure_session = AsyncMock(return_value=mock_session)
@@ -562,16 +562,16 @@ class TestAuthenticatePassword:
     async def test_locked_account_raises_account_locked_error(self) -> None:
         """LoginResultStatus 7 must raise the distinct locked-account error."""
         api = self._api_with_login_response({"Result": False, "LoginResultStatus": 7, "Url": ""})
-        with pytest.raises(KarlstadsenergiAccountLockedError):
+        with pytest.raises(AlingsasenergiAccountLockedError):
             await api.authenticate_password()
 
     @pytest.mark.asyncio
     async def test_wrong_credentials_is_auth_error_not_locked(self) -> None:
         """LoginResultStatus 1 (NotOK) is a normal auth error, not a lockout."""
         api = self._api_with_login_response({"Result": False, "LoginResultStatus": 1, "Url": ""})
-        with pytest.raises(KarlstadsenergiAuthError) as exc:
+        with pytest.raises(AlingsasenergiAuthError) as exc:
             await api.authenticate_password()
-        assert not isinstance(exc.value, KarlstadsenergiAccountLockedError)
+        assert not isinstance(exc.value, AlingsasenergiAccountLockedError)
 
     @pytest.mark.asyncio
     async def test_success_sets_authenticated(self) -> None:
@@ -590,7 +590,7 @@ class TestAuthenticatePassword:
 class TestRequest:
     @pytest.mark.asyncio
     async def test_triggers_auth_when_not_authenticated(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = False
         api.authenticate = AsyncMock()
 
@@ -607,7 +607,7 @@ class TestRequest:
 
     @pytest.mark.asyncio
     async def test_retries_auth_on_302(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         redirect_resp = MagicMock()
@@ -634,7 +634,7 @@ class TestRequest:
 
     @pytest.mark.asyncio
     async def test_raises_auth_error_on_repeated_302(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         redirect_resp = MagicMock()
@@ -644,12 +644,12 @@ class TestRequest:
         api._post = AsyncMock(return_value=redirect_resp)
         api.authenticate = AsyncMock()
 
-        with pytest.raises(KarlstadsenergiAuthError, match="Session expired"):
+        with pytest.raises(AlingsasenergiAuthError, match="Session expired"):
             await api._request("http://example.com/api")
 
     @pytest.mark.asyncio
     async def test_raises_api_error_on_non_200_non_redirect(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         bad_resp = MagicMock()
@@ -657,12 +657,12 @@ class TestRequest:
         bad_resp.release = AsyncMock()  # _request awaits resp.release() on non-200
         api._post = AsyncMock(return_value=bad_resp)
 
-        with pytest.raises(KarlstadsenergiApiError, match="API returned status 500"):
+        with pytest.raises(AlingsasenergiApiError, match="API returned status 500"):
             await api._request("http://example.com/api")
 
     @pytest.mark.asyncio
     async def test_raises_auth_error_on_non_json_content_type(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         html_resp = MagicMock()
@@ -672,12 +672,12 @@ class TestRequest:
 
         api._post = AsyncMock(return_value=html_resp)
 
-        with pytest.raises(KarlstadsenergiAuthError, match="Expected JSON"):
+        with pytest.raises(AlingsasenergiAuthError, match="Expected JSON"):
             await api._request("http://example.com/api")
 
     @pytest.mark.asyncio
     async def test_parses_aspnet_wrapper_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         ok_resp = MagicMock()
@@ -725,7 +725,7 @@ def _make_bankid_initiate_resp(
 class TestBankidInitiate:
     @pytest.mark.asyncio
     async def test_posts_to_grp2_authenticate_url(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = _make_bankid_initiate_resp()
         api._post = AsyncMock(return_value=resp)
 
@@ -737,7 +737,7 @@ class TestBankidInitiate:
 
     @pytest.mark.asyncio
     async def test_url_contains_transaction_id(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = _make_bankid_initiate_resp()
         api._post = AsyncMock(return_value=resp)
 
@@ -751,7 +751,7 @@ class TestBankidInitiate:
 
     @pytest.mark.asyncio
     async def test_returns_expected_keys(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_initiate_resp())
 
         result = await api.bankid_initiate()
@@ -765,7 +765,7 @@ class TestBankidInitiate:
 
     @pytest.mark.asyncio
     async def test_maps_order_ref_correctly(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_initiate_resp(order_ref="my-order-ref"))
 
         result = await api.bankid_initiate()
@@ -774,7 +774,7 @@ class TestBankidInitiate:
 
     @pytest.mark.asyncio
     async def test_maps_qr_code_base64_correctly(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             return_value=_make_bankid_initiate_resp(qr_code_base64="AAAA/base64==")
         )
@@ -786,7 +786,7 @@ class TestBankidInitiate:
     @pytest.mark.asyncio
     async def test_missing_order_response_type_returns_empty_strings(self) -> None:
         """If the server returns no OrderResponseType, fields fall back to empty string."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.raise_for_status = MagicMock()
         resp.release = AsyncMock()
@@ -803,7 +803,7 @@ class TestBankidInitiate:
         self,
     ) -> None:
         """OrderResponseType: null must not crash -- fields fall back to empty string."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.raise_for_status = MagicMock()
         resp.release = AsyncMock()
@@ -844,9 +844,9 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_complete_status_returns_zero(self) -> None:
         """BANKID_COMPLETE (0) must be returned as status."""
-        from custom_components.karlstadsenergi.api import BANKID_COMPLETE
+        from custom_components.alingsasenergi.api import BANKID_COMPLETE
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_poll_resp(progress_status=0))
 
         result = await api.bankid_poll("order-ref-123")
@@ -856,9 +856,9 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_pending_user_sign_returns_status_one(self) -> None:
         """BANKID_USER_SIGN (1) is a pending state."""
-        from custom_components.karlstadsenergi.api import BANKID_USER_SIGN
+        from custom_components.alingsasenergi.api import BANKID_USER_SIGN
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_poll_resp(progress_status=1))
 
         result = await api.bankid_poll("order-ref-123")
@@ -868,9 +868,9 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_outstanding_transaction_returns_status_two(self) -> None:
         """BANKID_OUTSTANDING (2) is the initial pending state."""
-        from custom_components.karlstadsenergi.api import BANKID_OUTSTANDING
+        from custom_components.alingsasenergi.api import BANKID_OUTSTANDING
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_poll_resp(progress_status=2))
 
         result = await api.bankid_poll("order-ref-123")
@@ -879,8 +879,8 @@ class TestBankidPoll:
 
     @pytest.mark.asyncio
     async def test_has_error_true_raises_auth_error(self) -> None:
-        """HasError=True must raise KarlstadsenergiAuthError."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        """HasError=True must raise AlingsasenergiAuthError."""
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             return_value=_make_bankid_poll_resp(
                 has_error=True,
@@ -888,12 +888,12 @@ class TestBankidPoll:
             )
         )
 
-        with pytest.raises(KarlstadsenergiAuthError, match="BankID error"):
+        with pytest.raises(AlingsasenergiAuthError, match="BankID error"):
             await api.bankid_poll("order-ref-123")
 
     @pytest.mark.asyncio
     async def test_posts_to_collect_request_url(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(return_value=_make_bankid_poll_resp())
 
         await api.bankid_poll("my-order-ref")
@@ -904,7 +904,7 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_result_includes_full_data(self) -> None:
         """The 'data' key of the result should contain the raw server response."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = _make_bankid_poll_resp(progress_status=0)
         api._post = AsyncMock(return_value=resp)
 
@@ -916,7 +916,7 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_missing_progress_status_defaults_to_minus_one(self) -> None:
         """If progressStatusField is absent the status falls back to -1."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.raise_for_status = MagicMock()
         resp.release = AsyncMock()
@@ -932,7 +932,7 @@ class TestBankidPoll:
         self,
     ) -> None:
         """CollectResponseType: null must not crash -- status falls back to -1."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.raise_for_status = MagicMock()
         resp.release = AsyncMock()
@@ -946,7 +946,7 @@ class TestBankidPoll:
     @pytest.mark.asyncio
     async def test_explicit_null_grp_fault_raises_with_unknown_code(self) -> None:
         """GrpFault: null must not crash -- fault code falls back to 'unknown'."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.raise_for_status = MagicMock()
         resp.release = AsyncMock()
@@ -959,7 +959,7 @@ class TestBankidPoll:
         )
         api._post = AsyncMock(return_value=resp)
 
-        with pytest.raises(KarlstadsenergiAuthError, match="unknown"):
+        with pytest.raises(AlingsasenergiAuthError, match="unknown"):
             await api.bankid_poll("ref")
 
 
@@ -974,7 +974,7 @@ class TestParseGrp2Json:
         """{"d": "<json>"} must be double-decoded."""
         import json as _json
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         inner = [{"FullName": "Anna", "CustomerCode": "12345"}]
         resp = MagicMock()
         resp.json = AsyncMock(return_value={"d": _json.dumps(inner)})
@@ -986,7 +986,7 @@ class TestParseGrp2Json:
     @pytest.mark.asyncio
     async def test_returns_list_directly_without_d_wrapper(self) -> None:
         """A plain list response (no ASP.NET wrapper) should be returned as-is."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         payload = [{"FullName": "Bob"}]
         resp = MagicMock()
         resp.json = AsyncMock(return_value=payload)
@@ -1000,7 +1000,7 @@ class TestParseGrp2Json:
         """d value is a JSON string that is itself valid JSON."""
         import json as _json
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         inner = {"Key": True}
         # d wraps a JSON-string that wraps another JSON-string
         resp = MagicMock()
@@ -1015,7 +1015,7 @@ class TestParseGrp2Json:
     @pytest.mark.asyncio
     async def test_string_that_is_not_json_returned_as_string(self) -> None:
         """A non-JSON string inside 'd' must be returned verbatim."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         resp = MagicMock()
         resp.json = AsyncMock(return_value={"d": "not-json-{"})
 
@@ -1026,7 +1026,7 @@ class TestParseGrp2Json:
     @pytest.mark.asyncio
     async def test_dict_without_d_key_returned_as_is(self) -> None:
         """A plain dict with no 'd' key must pass through unchanged."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         payload = {"foo": "bar"}
         resp = MagicMock()
         resp.json = AsyncMock(return_value=payload)
@@ -1053,7 +1053,7 @@ def _make_resp_with_json(payload: Any) -> MagicMock:
 class TestBankidGetCustomers:
     @pytest.mark.asyncio
     async def test_returns_combined_customers_and_sub_users(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
 
         customers_payload = [
             {"FullName": "Kalle Karlsson", "CustomerCode": "C001", "CustomerId": "id1"}
@@ -1087,7 +1087,7 @@ class TestBankidGetCustomers:
 
     @pytest.mark.asyncio
     async def test_non_list_customers_response_treated_as_empty(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             side_effect=[
                 _make_resp_with_json({"unexpected": "dict"}),
@@ -1101,7 +1101,7 @@ class TestBankidGetCustomers:
 
     @pytest.mark.asyncio
     async def test_non_list_sub_users_response_treated_as_empty(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         customers_payload = [{"FullName": "Anna", "CustomerCode": "C003", "CustomerId": "id3"}]
         api._post = AsyncMock(
             side_effect=[
@@ -1119,7 +1119,7 @@ class TestBankidGetCustomers:
     @pytest.mark.asyncio
     async def test_sub_user_with_only_last_name(self) -> None:
         """ParentFirstName absent -- full_name should be just the last name."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             side_effect=[
                 _make_resp_with_json([]),
@@ -1144,7 +1144,7 @@ class TestBankidGetCustomers:
     @pytest.mark.asyncio
     async def test_makes_two_post_calls(self) -> None:
         """Exactly two _post calls must be made -- one for customers, one for sub-users."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             side_effect=[
                 _make_resp_with_json([]),
@@ -1158,7 +1158,7 @@ class TestBankidGetCustomers:
 
     @pytest.mark.asyncio
     async def test_customer_url_contains_personnummer_and_transaction_id(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         api._post = AsyncMock(
             side_effect=[
                 _make_resp_with_json([]),
@@ -1196,7 +1196,7 @@ def _make_cm_session_get_for_start_aspx(status: int = 200) -> MagicMock:
 class TestBankidLogin:
     @pytest.mark.asyncio
     async def test_successful_login_returns_true(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
@@ -1210,7 +1210,7 @@ class TestBankidLogin:
 
     @pytest.mark.asyncio
     async def test_successful_login_sets_authenticated_true(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
@@ -1224,20 +1224,20 @@ class TestBankidLogin:
 
     @pytest.mark.asyncio
     async def test_key_false_raises_auth_error(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
         login_resp.json = AsyncMock(return_value={"Key": False, "Value": "invalid session"})
         api._post = AsyncMock(return_value=login_resp)
 
-        with pytest.raises(KarlstadsenergiAuthError, match="BankID login failed"):
+        with pytest.raises(AlingsasenergiAuthError, match="BankID login failed"):
             await api.bankid_login("1234567890", "cust-id-1", "txn-001")
 
     @pytest.mark.asyncio
     async def test_start_aspx_redirect_raises_auth_error(self) -> None:
-        """302 from start.aspx should abort with KarlstadsenergiAuthError."""
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        """302 from start.aspx should abort with AlingsasenergiAuthError."""
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
@@ -1245,12 +1245,12 @@ class TestBankidLogin:
         api._post = AsyncMock(return_value=login_resp)
         api._session = _make_cm_session_get_for_start_aspx(status=302)
 
-        with pytest.raises(KarlstadsenergiAuthError, match="Session initialization failed"):
+        with pytest.raises(AlingsasenergiAuthError, match="Session initialization failed"):
             await api.bankid_login("1234567890", "cust-id-1", "txn-001")
 
     @pytest.mark.asyncio
     async def test_posts_to_grp2_login_url(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
@@ -1268,7 +1268,7 @@ class TestBankidLogin:
         """customer_id must appear in the URL as base64."""
         import base64 as _b64
 
-        api = KarlstadsenergiApi("1234567890", AUTH_BANKID)
+        api = AlingsasenergiApi("1234567890", AUTH_BANKID)
         login_resp = MagicMock()
         login_resp.raise_for_status = MagicMock()
         login_resp.release = AsyncMock()
@@ -1291,7 +1291,7 @@ class TestBankidLogin:
 class TestAsyncGetFlexServices:
     @pytest.mark.asyncio
     async def test_returns_list_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ServiceId": 1, "Name": "Mat- och restavfall"}]
         api._request = AsyncMock(return_value=expected)
@@ -1310,7 +1310,7 @@ class TestAsyncGetFlexServices:
 
     @pytest.mark.asyncio
     async def test_returns_empty_list_when_result_is_not_list(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={"unexpected": "dict"})
 
@@ -1328,7 +1328,7 @@ class TestAsyncGetFlexServices:
 
     @pytest.mark.asyncio
     async def test_triggers_auth_when_not_authenticated(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = False
         api.authenticate = AsyncMock(
             side_effect=lambda: setattr(api, "_authenticated", True) or None
@@ -1349,8 +1349,8 @@ class TestAsyncGetFlexServices:
 
     @pytest.mark.asyncio
     async def test_page_visit_connection_error_propagates(self) -> None:
-        """Connection error from the flex page GET propagates as KarlstadsenergiConnectionError."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        """Connection error from the flex page GET propagates as AlingsasenergiConnectionError."""
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[{"ServiceId": 2}])
 
@@ -1362,7 +1362,7 @@ class TestAsyncGetFlexServices:
         mock_session.get = MagicMock(return_value=cm)
         api._session = mock_session
 
-        with pytest.raises(KarlstadsenergiConnectionError):
+        with pytest.raises(AlingsasenergiConnectionError):
             await api.async_get_flex_services()
 
 
@@ -1385,7 +1385,7 @@ class TestAsyncGetConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_dict_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
         api._request = AsyncMock(return_value=expected)
@@ -1397,7 +1397,7 @@ class TestAsyncGetConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_empty_dict_when_result_is_not_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[1, 2, 3])
         api._session = self._make_page_visit_session()
@@ -1408,7 +1408,7 @@ class TestAsyncGetConsumption:
 
     @pytest.mark.asyncio
     async def test_triggers_auth_when_not_authenticated(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = False
         api.authenticate = AsyncMock(
             side_effect=lambda: setattr(api, "_authenticated", True) or None
@@ -1422,7 +1422,7 @@ class TestAsyncGetConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_empty_dict_on_none_result(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=None)
         api._session = self._make_page_visit_session()
@@ -1440,7 +1440,7 @@ class TestAsyncGetConsumption:
 class TestAsyncGetHourlyConsumption:
     @pytest.mark.asyncio
     async def test_sets_interval_to_hour(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={"series": []})
 
@@ -1453,7 +1453,7 @@ class TestAsyncGetHourlyConsumption:
 
     @pytest.mark.asyncio
     async def test_sets_interval_enum_to_four(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1466,7 +1466,7 @@ class TestAsyncGetHourlyConsumption:
 
     @pytest.mark.asyncio
     async def test_sets_is_page_load_false(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1480,7 +1480,7 @@ class TestAsyncGetHourlyConsumption:
     @pytest.mark.asyncio
     async def test_does_not_mutate_input_model(self) -> None:
         """Original model dict must not be modified in place."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1492,7 +1492,7 @@ class TestAsyncGetHourlyConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_empty_dict_when_result_is_not_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=["not", "a", "dict"])
 
@@ -1502,7 +1502,7 @@ class TestAsyncGetHourlyConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_dict_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"series": [{"id": "kWh", "values": [1.0, 2.0]}]}
         api._request = AsyncMock(return_value=expected)
@@ -1520,7 +1520,7 @@ class TestAsyncGetHourlyConsumption:
 class TestAsyncGetContractDetails:
     @pytest.mark.asyncio
     async def test_returns_list_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc", "UtilityName": "Elnät - Nätavtal"}]
         api._request = AsyncMock(return_value=expected)
@@ -1539,7 +1539,7 @@ class TestAsyncGetContractDetails:
 
     @pytest.mark.asyncio
     async def test_returns_empty_list_when_result_is_not_list(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={"not": "a list"})
 
@@ -1557,7 +1557,7 @@ class TestAsyncGetContractDetails:
 
     @pytest.mark.asyncio
     async def test_passes_site_ids_in_request_body(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[])
 
@@ -1577,7 +1577,7 @@ class TestAsyncGetContractDetails:
     @pytest.mark.asyncio
     async def test_visits_contracts_page_before_request(self) -> None:
         """The contracts page GET must be called before _request."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         call_order: list[str] = []
 
@@ -1616,7 +1616,7 @@ class TestAsyncGetContractDetails:
 class TestAsyncGetFeeConsumption:
     @pytest.mark.asyncio
     async def test_sets_is_fee_type_request_true(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1629,7 +1629,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_sets_target_unit_sek(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1642,7 +1642,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_sets_interval_to_month(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1655,7 +1655,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_sets_interval_enum_to_two(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1668,7 +1668,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_includes_invoice_in_loadoptions(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1681,7 +1681,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_does_not_mutate_input_model(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={})
 
@@ -1693,7 +1693,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_empty_dict_when_result_is_not_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[1, 2, 3])
 
@@ -1703,7 +1703,7 @@ class TestAsyncGetFeeConsumption:
 
     @pytest.mark.asyncio
     async def test_returns_dict_on_success(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"series": [{"id": "SUM", "values": [100.0]}]}
         api._request = AsyncMock(return_value=expected)
@@ -1800,7 +1800,7 @@ class TestNormalizeFeeSeries:
 
     @pytest.mark.asyncio
     async def test_async_get_fee_consumption_returns_normalized_series(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(
             return_value=_fee_chart(
@@ -1984,7 +1984,7 @@ class TestRequestSelectedMeterServiceIds:
 
     @pytest.mark.asyncio
     async def test_adds_an_empty_list_to_the_get_consumption_body(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._post = AsyncMock(return_value=_ok_response())
 
@@ -1994,7 +1994,7 @@ class TestRequestSelectedMeterServiceIds:
 
     @pytest.mark.asyncio
     async def test_keeps_an_explicit_value(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._post = AsyncMock(return_value=_ok_response())
 
@@ -2004,7 +2004,7 @@ class TestRequestSelectedMeterServiceIds:
 
     @pytest.mark.asyncio
     async def test_does_not_mutate_the_callers_dict(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._post = AsyncMock(return_value=_ok_response())
         payload = {"data": "{}"}
@@ -2022,7 +2022,7 @@ class TestRequestSelectedMeterServiceIds:
         ],
     )
     async def test_leaves_other_endpoints_untouched(self, url: str) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._post = AsyncMock(return_value=_ok_response())
 
@@ -2032,7 +2032,7 @@ class TestRequestSelectedMeterServiceIds:
 
     @pytest.mark.asyncio
     async def test_field_is_kept_when_the_request_is_retried_after_reauth(self) -> None:
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
         redirect_resp = MagicMock()

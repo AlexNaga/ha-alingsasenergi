@@ -1,4 +1,4 @@
-"""Constants for the Karlstadsenergi integration."""
+"""Constants for the Alingsasenergi integration."""
 
 import datetime
 import hashlib
@@ -7,14 +7,14 @@ from dataclasses import dataclass
 
 from homeassistant.const import Platform
 
-DOMAIN = "karlstadsenergi"
-NAME = "Karlstadsenergi"
-VERSION = "0.4.2"
+DOMAIN = "alingsasenergi"
+NAME = "Alingsås Energi"
+VERSION = "0.1.0"
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR, Platform.BINARY_SENSOR]
 
 # URLs
-BASE_URL = "https://minasidor.karlstadsenergi.se"
+BASE_URL = "https://minasidor.alingsasenergi.se"
 URL_LOGIN = f"{BASE_URL}/default.aspx/Authenticate"
 URL_FLEX_SERVICES = f"{BASE_URL}/Flex/FlexServices.aspx/GetFlexServices"
 URL_FLEX_DATES = (
@@ -22,8 +22,7 @@ URL_FLEX_DATES = (
 )
 URL_CONTRACT_DETAILS = f"{BASE_URL}/Contract/Contracts.aspx/GetContractDetails"
 URL_SPOT_PRICES = (
-    "https://emc.evado.se/web/spotprices/find_spotprices.json"
-    "?Company:name=karlstads_energi&Spotprice:region=SE3&_tree"
+    "https://energisystemet-api.fore.energy/api/area_prices/SE3/spot"
 )
 
 # Config keys

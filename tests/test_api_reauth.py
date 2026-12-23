@@ -1,7 +1,7 @@
 """Tests for method-level re-auth with page revisits in api.py.
 
 When session expires mid-flow, _request() (with retry_auth=False) raises
-KarlstadsenergiAuthError. The calling methods (async_get_consumption,
+AlingsasenergiAuthError. The calling methods (async_get_consumption,
 async_get_flex_services, async_get_contract_details) must then:
   1. Re-authenticate
   2. Redo page visits (server-side state init)
@@ -16,12 +16,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     AUTH_PASSWORD,
-    KarlstadsenergiApi,
-    KarlstadsenergiAuthError,
+    AlingsasenergiApi,
+    AlingsasenergiAuthError,
 )
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     URL_CONTRACT_DETAILS,
 )
 
@@ -64,7 +64,7 @@ def _get_urls(mock_session: MagicMock) -> list[str]:
 class TestConsumptionHappyPath:
     async def test_returns_data_when_session_valid(self) -> None:
         """Session valid, page visits + AJAX succeed -> returns data."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
         api._request = AsyncMock(return_value=expected)
@@ -87,13 +87,13 @@ class TestConsumptionHappyPath:
 class TestConsumptionReauthSuccess:
     async def test_redoes_page_visits_after_reauth(self) -> None:
         """First AJAX raises AuthError -> re-auth + redo visits + retry -> data."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
         # _request: first call raises AuthError, second succeeds
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         # authenticate_password succeeds on re-auth
@@ -110,12 +110,12 @@ class TestConsumptionReauthSuccess:
 
     async def test_page_visits_happen_twice(self) -> None:
         """After re-auth, start.aspx and consumption.aspx are visited again."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -140,12 +140,12 @@ class TestConsumptionReauthSuccess:
 
     async def test_authenticate_called_on_reauth(self) -> None:
         """Re-auth must actually call authenticate (or authenticate_password)."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -162,12 +162,12 @@ class TestConsumptionReauthSuccess:
 
     async def test_request_called_twice(self) -> None:
         """_request must be called twice: once failing, once succeeding."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -190,33 +190,33 @@ class TestConsumptionReauthSuccess:
 class TestConsumptionReauthFails:
     async def test_raises_auth_error_when_reauth_fails(self) -> None:
         """First AJAX raises AuthError -> re-auth fails -> AuthError propagates."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
-        api._request = AsyncMock(side_effect=KarlstadsenergiAuthError("Session expired"))
+        api._request = AsyncMock(side_effect=AlingsasenergiAuthError("Session expired"))
 
         # Re-auth also fails
         api.authenticate_password = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("Bad credentials")
+            side_effect=AlingsasenergiAuthError("Bad credentials")
         )
         api._session = _make_page_visit_session()
 
-        with pytest.raises(KarlstadsenergiAuthError):
+        with pytest.raises(AlingsasenergiAuthError):
             await api.async_get_consumption()
 
     async def test_no_retry_when_reauth_fails(self) -> None:
         """When re-auth fails, _request should only have been called once."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
 
-        api._request = AsyncMock(side_effect=KarlstadsenergiAuthError("Session expired"))
+        api._request = AsyncMock(side_effect=AlingsasenergiAuthError("Session expired"))
 
         api.authenticate_password = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("Bad credentials")
+            side_effect=AlingsasenergiAuthError("Bad credentials")
         )
         api._session = _make_page_visit_session()
 
-        with pytest.raises(KarlstadsenergiAuthError):
+        with pytest.raises(AlingsasenergiAuthError):
             await api.async_get_consumption()
 
         # Only one _request call (the failing one), no retry
@@ -231,12 +231,12 @@ class TestConsumptionReauthFails:
 class TestFlexServicesReauthSuccess:
     async def test_redoes_page_visit_after_reauth(self) -> None:
         """First AJAX raises AuthError -> re-auth + redo flex page visit + retry -> data."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ServiceId": 1, "Name": "Mat- och restavfall"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -257,7 +257,7 @@ class TestFlexServicesReauthSuccess:
         per-session view state is gone; going straight to flexservices.aspx
         redirects to logout. Visiting start.aspx first re-initializes it.
         """
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[{"ServiceId": 1}])
         api._session = _make_page_visit_session()
@@ -271,12 +271,12 @@ class TestFlexServicesReauthSuccess:
 
     async def test_flex_page_visited_twice(self) -> None:
         """After re-auth, flexservices.aspx must be visited again."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -294,12 +294,12 @@ class TestFlexServicesReauthSuccess:
 
     async def test_authenticate_called_for_reauth(self) -> None:
         """Re-auth triggers authenticate_password."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -315,12 +315,12 @@ class TestFlexServicesReauthSuccess:
 
     async def test_request_called_twice(self) -> None:
         """_request called twice: first fails, second succeeds."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -343,12 +343,12 @@ class TestFlexServicesReauthSuccess:
 class TestContractDetailsReauthSuccess:
     async def test_redoes_page_visit_after_reauth(self) -> None:
         """First AJAX raises AuthError -> re-auth + redo contracts page + retry -> data."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc", "UtilityName": "Elnät"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -364,12 +364,12 @@ class TestContractDetailsReauthSuccess:
 
     async def test_contracts_page_visited_twice(self) -> None:
         """After re-auth, contracts.aspx must be visited again."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -389,12 +389,12 @@ class TestContractDetailsReauthSuccess:
 
     async def test_authenticate_called_for_reauth(self) -> None:
         """Re-auth triggers authenticate_password."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -410,12 +410,12 @@ class TestContractDetailsReauthSuccess:
 
     async def test_request_called_twice(self) -> None:
         """_request called twice: first fails, second succeeds."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -431,12 +431,12 @@ class TestContractDetailsReauthSuccess:
 
     async def test_passes_site_ids_on_retry(self) -> None:
         """The retry call must pass the same usePlaces argument."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
         api._request = AsyncMock(
-            side_effect=[KarlstadsenergiAuthError("Session expired"), expected]
+            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
         )
 
         async def _do_auth():
@@ -462,7 +462,7 @@ class TestContractDetailsReauthSuccess:
 class TestConsumptionRetryAuthFlag:
     async def test_request_called_with_retry_auth_false(self) -> None:
         """The method must pass retry_auth=False to _request()."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value={"data": "ok"})
         api._session = _make_page_visit_session()
@@ -484,7 +484,7 @@ class TestConsumptionRetryAuthFlag:
 class TestFlexServicesRetryAuthFlag:
     async def test_request_called_with_retry_auth_false(self) -> None:
         """async_get_flex_services must pass retry_auth=False to _request()."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[])
         api._session = _make_page_visit_session()
@@ -500,7 +500,7 @@ class TestFlexServicesRetryAuthFlag:
 class TestContractDetailsRetryAuthFlag:
     async def test_request_called_with_retry_auth_false(self) -> None:
         """async_get_contract_details must pass retry_auth=False to _request()."""
-        api = KarlstadsenergiApi("1234567890", AUTH_PASSWORD, "pass")
+        api = AlingsasenergiApi("1234567890", AUTH_PASSWORD, "pass")
         api._authenticated = True
         api._request = AsyncMock(return_value=[])
         api._session = _make_page_visit_session()

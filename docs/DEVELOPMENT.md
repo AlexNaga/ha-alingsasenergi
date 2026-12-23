@@ -1,6 +1,6 @@
 # Developer Documentation
 
-Technical documentation for contributors working on the Karlstadsenergi Home Assistant integration.
+Technical documentation for contributors working on the Alingsasenergi Home Assistant integration.
 
 ---
 
@@ -9,7 +9,7 @@ Technical documentation for contributors working on the Karlstadsenergi Home Ass
 The integration follows the standard Home Assistant integration pattern:
 
 ```
-custom_components/karlstadsenergi/
+custom_components/alingsasenergi/
   __init__.py       # Entry setup, coordinators, heartbeat
   api.py            # HTTP client (auth + data fetching)
   binary_sensor.py  # "Pickup tomorrow" binary sensors
@@ -25,7 +25,7 @@ custom_components/karlstadsenergi/
 
 ```
 Config Flow (auth) --> async_setup_entry
-  --> KarlstadsenergiApi (session, cookies)
+  --> AlingsasenergiApi (session, cookies)
   --> WasteCoordinator (6h) ---------> WasteCollectionSensor (per waste type)
   |                                 +> WasteCollectionCalendar (per waste type)
   |                                 +> WastePickupTomorrowSensor (per waste type)
@@ -52,8 +52,8 @@ Config Flow (auth) --> async_setup_entry
 
 ```bash
 # Clone
-git clone https://github.com/krissen/karlstadsenergi-homeassistant.git
-cd karlstadsenergi-homeassistant
+git clone https://github.com/AlexNaga/ha-alingsasenergi.git
+cd alingsasenergi-homeassistant
 
 # Create virtual environment and install test deps
 python3.12 -m venv .venv
@@ -61,8 +61,8 @@ source .venv/bin/activate
 pip install -r requirements_test.txt
 
 # Symlink into test HA instance
-ln -s "$(pwd)/custom_components/karlstadsenergi" \
-  ../hass-test/config/custom_components/karlstadsenergi
+ln -s "$(pwd)/custom_components/alingsasenergi" \
+  ../hass-test/config/custom_components/alingsasenergi
 
 # Restart HA to pick up changes
 cd ../hass-test && docker compose restart
@@ -80,8 +80,8 @@ pytest tests/test_api.py   # single module
 ### Linting
 
 ```bash
-ruff format custom_components/karlstadsenergi/
-ruff check custom_components/karlstadsenergi/ --fix
+ruff format custom_components/alingsasenergi/
+ruff check custom_components/alingsasenergi/ --fix
 ```
 
 ### Version
@@ -93,14 +93,14 @@ ruff check custom_components/karlstadsenergi/ --fix
 `strings.json` is the source of truth. `translations/en.json` must be an exact copy. After editing `strings.json`, copy it:
 
 ```bash
-cp custom_components/karlstadsenergi/strings.json \
-   custom_components/karlstadsenergi/translations/en.json
+cp custom_components/alingsasenergi/strings.json \
+   custom_components/alingsasenergi/translations/en.json
 ```
 
 ### Validating
 
 ```bash
-for f in custom_components/karlstadsenergi/*.py; do
+for f in custom_components/alingsasenergi/*.py; do
   python3 -m py_compile "$f" && echo "OK: $f"
 done
 ```
@@ -171,8 +171,8 @@ The `ElectricityConsumptionSensor` intentionally omits `state_class`. The portal
 
 Hourly consumption data is imported into HA's long-term statistics using `async_add_external_statistics`. This is done in `ConsumptionCoordinator._async_update_data()` after each successful fetch. Key details:
 
-- **Statistic ID:** `karlstadsenergi:electricity_consumption_{customer_id}` (customer ID from config entry)
-- **Source:** `karlstadsenergi`
+- **Statistic ID:** `alingsasenergi:electricity_consumption_{customer_id}` (customer ID from config entry)
+- **Source:** `alingsasenergi`
 - Each hourly data point becomes a `StatisticData(start=..., sum=..., state=...)` entry where `sum` is a running total starting from 0 at first import and `state` is the hourly kWh value
 - On subsequent imports, `sum` continues from the last imported value via `get_last_statistics`
 - Only new data points (after the last known statistic timestamp) are inserted
@@ -182,8 +182,8 @@ Hourly consumption data is imported into HA's long-term statistics using `async_
 
 Fee data is imported into long-term statistics using the same pattern as hourly consumption, but with monthly granularity and SEK instead of kWh. This is implemented in `ConsumptionCoordinator._async_import_fee_statistics()`.
 
-- **Statistic IDs:** `karlstadsenergi:cost_{fee_type}_{customer_id}` -- one per fee type (consumption_fee, power_fee, fixed_fee, energy_tax, vat, total_cost)
-- **Source:** `karlstadsenergi`
+- **Statistic IDs:** `alingsasenergi:cost_{fee_type}_{customer_id}` -- one per fee type (consumption_fee, power_fee, fixed_fee, energy_tax, vat, total_cost)
+- **Source:** `alingsasenergi`
 - **Unit:** `SEK` with `unit_class=None` (monetary values have no unit conversion -- `unit_class` must be explicitly set to avoid HA 2026.11 deprecation warning)
 - Each monthly data point (`dateInterval` like `"2026-02-01"`) becomes a `StatisticData` entry with `state` (monthly SEK amount) and `sum` (running cumulative total)
 - The `ElectricityCostSensor` entities have no `state_class` -- their values are non-cumulative monthly snapshots that would produce incorrect recorder statistics if tracked. Historical data is provided entirely by the external statistics import above
@@ -217,7 +217,7 @@ The server session times out after ~15 minutes. The integration handles this wit
 1. **Heartbeat** -- keepalive request every 5 minutes
 2. **Cookie persistence** -- cookies saved to config entry, restored on HA restart
 3. **Auto-reauth** -- password users re-authenticate automatically on session expiry; BankID users get a reauth prompt
-4. **Page-visit retry** -- when a session expires mid-request, `_visit_pages()` detects it via `allow_redirects=False` and raises `KarlstadsenergiAuthError`. All methods that depend on page visits (`async_get_consumption`, `async_get_flex_services`, `async_get_contract_details`, `async_get_monthly_consumption`, `async_get_fee_consumption`) catch this error, re-authenticate, redo page visits, and retry the API call.
+4. **Page-visit retry** -- when a session expires mid-request, `_visit_pages()` detects it via `allow_redirects=False` and raises `AlingsasenergiAuthError`. All methods that depend on page visits (`async_get_consumption`, `async_get_flex_services`, `async_get_contract_details`, `async_get_monthly_consumption`, `async_get_fee_consumption`) catch this error, re-authenticate, redo page visits, and retry the API call.
 
 ---
 

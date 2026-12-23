@@ -16,7 +16,7 @@ setup:
 # mirrors the CI job's separate step), and the full test suite. Requires
 # `prek` and `gitleaks` -- run `make setup` first if either is missing.
 # Prefers the version-scoped prek binary `make setup` installs under
-# ~/.local/state/karlstadsenergi-prek/<version>/bin/ over a bare PATH
+# ~/.local/state/alingsasenergi-prek/<version>/bin/ over a bare PATH
 # lookup: an ordinary clone's `make setup` never puts that directory on
 # PATH, and a stray global `prek` (a different version, or none) would
 # otherwise be picked up silently, defeating the pinning. Falls back to
@@ -29,7 +29,7 @@ setup:
 # printed, on failure the actual errors.
 check:
 	@prek_version=$$(grep -o 'prek==[0-9][0-9.]*' .github/workflows/validate.yaml | head -n1 | cut -d= -f3); \
-	persist_bin="$$HOME/.local/state/karlstadsenergi-prek/$$prek_version/bin/prek"; \
+	persist_bin="$$HOME/.local/state/alingsasenergi-prek/$$prek_version/bin/prek"; \
 	if [ -x "$$persist_bin" ]; then \
 		prek_bin="$$persist_bin"; \
 	elif command -v prek >/dev/null 2>&1; then \

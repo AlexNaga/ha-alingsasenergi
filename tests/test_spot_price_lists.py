@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.karlstadsenergi.sensor import SpotPriceSensor
+from custom_components.alingsasenergi.sensor import SpotPriceSensor
 from tests.test_sensor_entities import _mock_coord
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
@@ -35,7 +35,7 @@ def _sensor(prices: list[dict[str, Any]]) -> SpotPriceSensor:
 
 def _attrs_at(prices: list[dict[str, Any]], local_now: datetime) -> dict[str, Any]:
     sensor = _sensor(prices)
-    with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+    with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
         mock_dt.now.return_value = local_now
         return sensor.extra_state_attributes
 

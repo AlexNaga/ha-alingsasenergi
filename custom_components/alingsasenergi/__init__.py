@@ -1,4 +1,4 @@
-"""The Karlstadsenergi integration."""
+"""The Alingsasenergi integration."""
 
 from __future__ import annotations
 
@@ -46,10 +46,10 @@ from homeassistant.util import dt as dt_util
 from .api import (
     AUTH_BANKID,
     AUTH_PASSWORD,
-    KarlstadsenergiApi,
-    KarlstadsenergiApiError,
-    KarlstadsenergiAuthError,
-    KarlstadsenergiConnectionError,
+    AlingsasenergiApi,
+    AlingsasenergiApiError,
+    AlingsasenergiAuthError,
+    AlingsasenergiConnectionError,
 )
 from .const import (
     CONF_AUTH_METHOD,
@@ -182,15 +182,15 @@ class _DataCache:
 
 
 @dataclass
-class KarlstadsenergiData:
-    """Runtime data for a Karlstadsenergi config entry."""
+class AlingsasenergiData:
+    """Runtime data for a Alingsasenergi config entry."""
 
-    api: KarlstadsenergiApi
-    waste_coordinator: KarlstadsenergiWasteCoordinator | None
-    consumption_coordinator: KarlstadsenergiConsumptionCoordinator | None
-    district_heating_coordinator: KarlstadsenergiDistrictHeatingCoordinator | None
-    contract_coordinator: KarlstadsenergiContractCoordinator | None
-    spot_price_coordinator: KarlstadsenergiSpotPriceCoordinator | None
+    api: AlingsasenergiApi
+    waste_coordinator: AlingsasenergiWasteCoordinator | None
+    consumption_coordinator: AlingsasenergiConsumptionCoordinator | None
+    district_heating_coordinator: AlingsasenergiDistrictHeatingCoordinator | None
+    contract_coordinator: AlingsasenergiContractCoordinator | None
+    spot_price_coordinator: AlingsasenergiSpotPriceCoordinator | None
     setup_options: dict
     cache: _DataCache
     discovery: _ModelDiscovery | None = None
@@ -249,8 +249,8 @@ class _ModelDiscovery:
 
     def __init__(
         self,
-        api: KarlstadsenergiApi,
-        electricity: KarlstadsenergiConsumptionCoordinator | None = None,
+        api: AlingsasenergiApi,
+        electricity: AlingsasenergiConsumptionCoordinator | None = None,
         update_interval_hours: int = 1,
     ) -> None:
         self.api = api
@@ -282,7 +282,7 @@ class _ModelDiscovery:
         return self.model
 
 
-type KarlstadsenergiConfigEntry = ConfigEntry[KarlstadsenergiData]
+type AlingsasenergiConfigEntry = ConfigEntry[AlingsasenergiData]
 
 
 def _cookie_fingerprint(cookies: dict[str, str] | None) -> dict[str, str]:
@@ -303,7 +303,7 @@ def _cookie_fingerprint(cookies: dict[str, str] | None) -> dict[str, str]:
 
 
 def _persist_session_cookies(
-    hass: HomeAssistant, entry: ConfigEntry, api: KarlstadsenergiApi
+    hass: HomeAssistant, entry: ConfigEntry, api: AlingsasenergiApi
 ) -> None:
     """Persist the API's current session cookies to the config entry.
 
@@ -340,7 +340,7 @@ class _CookieSavingCoordinator(DataUpdateCoordinator[dict]):
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         update_interval_hours: int,
         entry: ConfigEntry,
         name: str,
@@ -382,13 +382,13 @@ class _CookieSavingCoordinator(DataUpdateCoordinator[dict]):
         raise NotImplementedError
 
 
-class KarlstadsenergiWasteCoordinator(_CookieSavingCoordinator):
+class AlingsasenergiWasteCoordinator(_CookieSavingCoordinator):
     """Coordinator for waste collection data."""
 
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         update_interval_hours: int,
         entry: ConfigEntry,
     ) -> None:
@@ -411,7 +411,7 @@ class KarlstadsenergiWasteCoordinator(_CookieSavingCoordinator):
                 if services:
                     service_ids = [s["FlexServiceId"] for s in services if "FlexServiceId" in s]
                     dates = await self.api.async_get_flex_dates(service_ids)
-            except KarlstadsenergiAuthError:
+            except AlingsasenergiAuthError:
                 raise
             except Exception:
                 _LOGGER.info("Detailed flex services unavailable, using summary fallback")
@@ -428,11 +428,11 @@ class KarlstadsenergiWasteCoordinator(_CookieSavingCoordinator):
                 "next_dates": next_dates,
             }
 
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except KarlstadsenergiConnectionError as err:
+        except AlingsasenergiConnectionError as err:
             raise UpdateFailed(f"Connection error: {err}") from err
-        except KarlstadsenergiApiError as err:
+        except AlingsasenergiApiError as err:
             raise UpdateFailed(f"API error: {err}") from err
         finally:
             self._save_cookies()
@@ -469,7 +469,7 @@ class _UtilityConsumptionCoordinator(_CookieSavingCoordinator):
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         update_interval_hours: int,
         entry: ConfigEntry,
         *,
@@ -502,7 +502,7 @@ class _UtilityConsumptionCoordinator(_CookieSavingCoordinator):
         self._part_errors.pop(part, None)
         try:
             return await fetch()
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             raise
         except Exception as err:  # noqa: BLE001 -- one failing part must not fail the update
             self._part_errors[part] = err
@@ -604,7 +604,7 @@ class _UtilityConsumptionCoordinator(_CookieSavingCoordinator):
         meta_kwargs: dict = {
             "has_mean": False,
             "has_sum": True,
-            "name": f"Karlstadsenergi {self._stat_name}",
+            "name": f"Alingsasenergi {self._stat_name}",
             "source": DOMAIN,
             "statistic_id": statistic_id,
             "unit_of_measurement": UnitOfEnergy.KILO_WATT_HOUR,
@@ -704,7 +704,7 @@ class _UtilityConsumptionCoordinator(_CookieSavingCoordinator):
             meta_kwargs: dict = {
                 "has_mean": False,
                 "has_sum": True,
-                "name": f"Karlstadsenergi {fee_info.name}",
+                "name": f"Alingsasenergi {fee_info.name}",
                 "source": DOMAIN,
                 "statistic_id": statistic_id,
                 "unit_of_measurement": "SEK",
@@ -762,13 +762,13 @@ class _UtilityConsumptionCoordinator(_CookieSavingCoordinator):
 # ── Electricity coordinator ─────────────────────────────────────
 
 
-class KarlstadsenergiConsumptionCoordinator(_UtilityConsumptionCoordinator):
+class AlingsasenergiConsumptionCoordinator(_UtilityConsumptionCoordinator):
     """Coordinator for electricity consumption data."""
 
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         update_interval_hours: int,
         entry: ConfigEntry,
         customer_id: str = "",
@@ -847,11 +847,11 @@ class KarlstadsenergiConsumptionCoordinator(_UtilityConsumptionCoordinator):
                     {"hourly": hourly, "fee_data": fee_data, "monthly_kwh": monthly_kwh}
                 ),
             }
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except KarlstadsenergiConnectionError as err:
+        except AlingsasenergiConnectionError as err:
             raise UpdateFailed(f"Connection error: {err}") from err
-        except KarlstadsenergiApiError as err:
+        except AlingsasenergiApiError as err:
             raise UpdateFailed(f"API error: {err}") from err
         finally:
             self._save_cookies()
@@ -860,7 +860,7 @@ class KarlstadsenergiConsumptionCoordinator(_UtilityConsumptionCoordinator):
 # ── District heating coordinator ────────────────────────────────
 
 
-class KarlstadsenergiDistrictHeatingCoordinator(_UtilityConsumptionCoordinator):
+class AlingsasenergiDistrictHeatingCoordinator(_UtilityConsumptionCoordinator):
     """Coordinator for district heating (fjärrvärme) consumption data.
 
     Uses the same GetConsumption endpoint as electricity but with
@@ -873,10 +873,10 @@ class KarlstadsenergiDistrictHeatingCoordinator(_UtilityConsumptionCoordinator):
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         update_interval_hours: int,
         entry: ConfigEntry,
-        electricity_coordinator: KarlstadsenergiConsumptionCoordinator | None,
+        electricity_coordinator: AlingsasenergiConsumptionCoordinator | None,
         customer_id: str = "",
         history_years: int = DEFAULT_HISTORY_YEARS,
     ) -> None:
@@ -991,23 +991,23 @@ class KarlstadsenergiDistrictHeatingCoordinator(_UtilityConsumptionCoordinator):
                     }
                 ),
             }
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except KarlstadsenergiConnectionError as err:
+        except AlingsasenergiConnectionError as err:
             raise UpdateFailed(f"Connection error: {err}") from err
-        except KarlstadsenergiApiError as err:
+        except AlingsasenergiApiError as err:
             raise UpdateFailed(f"API error: {err}") from err
         finally:
             self._save_cookies()
 
 
-class KarlstadsenergiContractCoordinator(_CookieSavingCoordinator):
+class AlingsasenergiContractCoordinator(_CookieSavingCoordinator):
     """Coordinator for contract details (daily refresh)."""
 
     def __init__(
         self,
         hass: HomeAssistant,
-        api: KarlstadsenergiApi,
+        api: AlingsasenergiApi,
         entry: ConfigEntry,
         site_ids: list[str],
     ) -> None:
@@ -1024,18 +1024,18 @@ class KarlstadsenergiContractCoordinator(_CookieSavingCoordinator):
                 self._site_ids = [str(site_id)] if site_id else []
             contracts = await self.api.async_get_contract_details(self._site_ids)
             return {"contracts": contracts}
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except KarlstadsenergiConnectionError as err:
+        except AlingsasenergiConnectionError as err:
             raise UpdateFailed(f"Connection error: {err}") from err
-        except KarlstadsenergiApiError as err:
+        except AlingsasenergiApiError as err:
             raise UpdateFailed(f"API error: {err}") from err
         finally:
             self._save_cookies()
 
 
-class KarlstadsenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
-    """Coordinator for Evado public spot prices (15-minute refresh)."""
+class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
+    """Coordinator for fore.energy public spot prices (15-minute refresh)."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(
@@ -1051,7 +1051,7 @@ class KarlstadsenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         self.on_success_callback: Callable[[str, dict, datetime], None] | None = None
 
     async def _async_update_data(self) -> dict:
-        """Fetch spot prices from Evado public API."""
+        """Fetch spot prices from fore.energy public API."""
         session = async_get_clientsession(self.hass)
         try:
             async with asyncio.timeout(15):
@@ -1073,19 +1073,16 @@ class KarlstadsenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         return result
 
     @staticmethod
-    def _parse_spot_data(data: dict) -> dict:
-        """Parse Evado spot price response.
+    def _parse_spot_data(data: list | dict) -> dict:
+        """Parse fore.energy spot price response.
 
-        Response format:
-        {"timezone": "Europe/Stockholm", "spotprices": [
-            {"Spotprice": {"region": "SE3", "start_time": "...", "end_time": "...",
-                           "price": 52.235, "modified": "..."}}, ...
-        ]}
+        Response format (JSON array):
+        [{"date": "2026-03-26T23:00:00", "value": 1.23, "isPreliminary": false}, ...]
 
-        Prices are in öre/kWh, 15-minute intervals, times in UTC.
+        Prices are in SEK/kWh, hourly intervals, times in UTC.
         """
-        spotprices = data.get("spotprices") or []
-        if not spotprices:
+        entries = data if isinstance(data, list) else []
+        if not entries:
             return {
                 "current_price": None,
                 "prices": [],
@@ -1095,22 +1092,24 @@ class KarlstadsenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
 
         # Parse all price points
         prices = []
-        for entry in spotprices:
-            sp = entry.get("Spotprice") or {}
-            start_str = sp.get("start_time", "")
-            price_ore = sp.get("price")
-            if not start_str or price_ore is None:
+        for entry in entries:
+            date_str = entry.get("date", "")
+            value = entry.get("value")
+            if not date_str or value is None:
                 continue
-            # Parse UTC time: "2026-03-26T23:00:00+0000"
             try:
-                start_dt = datetime.fromisoformat(start_str.replace("+0000", "+00:00"))
+                # fore.energy dates are UTC without explicit timezone
+                start_dt = datetime.fromisoformat(date_str)
+                if start_dt.tzinfo is None:
+                    start_dt = start_dt.replace(tzinfo=UTC)
             except (ValueError, TypeError):
                 continue
+            price_sek = round(float(value), 4)
             prices.append(
                 {
                     "start": start_dt,
-                    "price_ore": float(price_ore),
-                    "price_sek": round(float(price_ore) / 100, 4),
+                    "price_ore": round(price_sek * 100, 2),
+                    "price_sek": price_sek,
                 }
             )
 
@@ -1129,12 +1128,12 @@ class KarlstadsenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
                     break
             # If stale (now is past all known prices), use the last known price.
             # A price is considered stale when now has gone past the last bucket's
-            # nominal 15-minute window (last_start + 15 min), meaning we no longer
+            # nominal 1-hour window (last_start + 60 min), meaning we no longer
             # have fresh data but are reusing the most recent known value.
             if current_price is None and now >= prices[-1]["start"]:
                 current_price = prices[-1]["price_sek"]
             if current_price is not None:
-                last_bucket_end = prices[-1]["start"] + timedelta(minutes=15)
+                last_bucket_end = prices[-1]["start"] + timedelta(hours=1)
                 stale = now >= last_bucket_end
 
         return {
@@ -1152,7 +1151,7 @@ def _waste_uid_migration_map(
     """Build a {(platform, old_slug_uid): new_service_id_uid} map for renames.
 
     Early versions derived the waste entity unique_id from a slug of the
-    (Swedish) service name. When Karlstadsenergi renames a service (e.g.
+    (Swedish) service name. When Alingsasenergi renames a service (e.g.
     "Glas/Metall" -> "Glas- och metallforpackningar") the slug changes, so HA
     creates brand-new entities and orphans the old ones -- dashboards then show
     "unknown". FlexServiceId is stable across such renames, so this maps each
@@ -1224,8 +1223,8 @@ async def _migrate_waste_unique_ids(
         _LOGGER.exception("Waste unique_id migration failed; skipping")
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEntry) -> bool:
-    """Set up Karlstadsenergi from a config entry."""
+async def async_setup_entry(hass: HomeAssistant, entry: AlingsasenergiConfigEntry) -> bool:
+    """Set up Alingsasenergi from a config entry."""
     personnummer = entry.data[CONF_PERSONNUMMER]
     auth_method = entry.data.get(CONF_AUTH_METHOD, AUTH_BANKID)
     password = entry.data.get(CONF_PASSWORD, "")
@@ -1240,7 +1239,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
         MAX_UPDATE_INTERVAL,
     )
 
-    api = KarlstadsenergiApi(personnummer, auth_method, password)
+    api = AlingsasenergiApi(personnummer, auth_method, password)
     saved_cookies = entry.data.get("session_cookies")
     if saved_cookies:
         _LOGGER.debug(
@@ -1251,13 +1250,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
     elif auth_method == AUTH_PASSWORD and portal_enabled:
         try:
             await api.authenticate()
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             # Credentials are wrong (or the account is locked) -- surface a reauth
             # flow and stop retrying, rather than hammering the portal login on the
             # ConfigEntryNotReady schedule (which can trigger a lockout).
             await api.async_close()
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
-        except KarlstadsenergiApiError as err:
+        except AlingsasenergiApiError as err:
             await api.async_close()
             raise ConfigEntryNotReady(f"Could not authenticate: {err}") from err
 
@@ -1333,14 +1332,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
     spot_price_coordinator = None
     discovery = None
     if features[CONF_WASTE]:
-        waste_coordinator = KarlstadsenergiWasteCoordinator(hass, api, update_interval, entry)
+        waste_coordinator = AlingsasenergiWasteCoordinator(hass, api, update_interval, entry)
         await _refresh(waste_coordinator, critical=True)
         if waste_coordinator.data:
             await _migrate_waste_unique_ids(
                 hass, entry, customer_id, waste_coordinator.data.get("services") or []
             )
     if features[CONF_ELECTRICITY]:
-        consumption_coordinator = KarlstadsenergiConsumptionCoordinator(
+        consumption_coordinator = AlingsasenergiConsumptionCoordinator(
             hass,
             api,
             max(update_interval // 6, 1),
@@ -1357,7 +1356,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
         )
         discovery.site_memory = site_memory
     if features[CONF_DISTRICT_HEATING]:
-        district_heating_coordinator = KarlstadsenergiDistrictHeatingCoordinator(
+        district_heating_coordinator = AlingsasenergiDistrictHeatingCoordinator(
             hass,
             api,
             max(update_interval // 6, 1),
@@ -1369,14 +1368,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
         district_heating_coordinator.discovery = discovery
         await _refresh(district_heating_coordinator)
     if features[CONF_CONTRACTS]:
-        contract_coordinator = KarlstadsenergiContractCoordinator(hass, api, entry, [])
+        contract_coordinator = AlingsasenergiContractCoordinator(hass, api, entry, [])
         contract_coordinator.discovery = discovery
         await _refresh(contract_coordinator)
     if features[CONF_SPOT]:
-        spot_price_coordinator = KarlstadsenergiSpotPriceCoordinator(hass, entry)
+        spot_price_coordinator = AlingsasenergiSpotPriceCoordinator(hass, entry)
         await _refresh(spot_price_coordinator)
 
-    entry.runtime_data = KarlstadsenergiData(
+    entry.runtime_data = AlingsasenergiData(
         api=api,
         waste_coordinator=waste_coordinator,
         consumption_coordinator=consumption_coordinator,
@@ -1420,7 +1419,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEnt
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: AlingsasenergiConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(
         entry,
@@ -1437,14 +1436,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEn
     return unload_ok
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: KarlstadsenergiConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: AlingsasenergiConfigEntry) -> None:
     """Delete the local data cache when the entry is removed."""
     await _DataCache(hass, entry).async_remove()
 
 
 async def _async_reload_entry(
     hass: HomeAssistant,
-    entry: KarlstadsenergiConfigEntry,
+    entry: AlingsasenergiConfigEntry,
 ) -> None:
     """Reload entry on options change (ignores data-only updates like cookie saves).
 

@@ -1,7 +1,7 @@
 """Tests validating the integration's parsing against realistic API fixtures.
 
-These fixtures mirror the actual response format from the Karlstadsenergi
-portal (Evado MFR) and the public Evado spot price API. Each test feeds
+These fixtures mirror the actual response format from the Alingsasenergi
+portal (CGI Utility Application) and the public fore.energy spot price API. Each test feeds
 the raw fixture through the same code path the integration uses, and
 asserts that the resulting data matches expectations.
 
@@ -17,15 +17,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     BANKID_COMPLETE,
     BANKID_OUTSTANDING,
     BANKID_USER_SIGN,
-    KarlstadsenergiApi,
-    KarlstadsenergiAuthError,
+    AlingsasenergiApi,
+    AlingsasenergiAuthError,
     _parse_aspnet_response,
 )
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     FEE_CONSUMPTION,
     FEE_ENERGY_TAX,
     FEE_FIXED,
@@ -37,7 +37,7 @@ from custom_components.karlstadsenergi.const import (
     pickup_date_for_type,
     slug_for_waste_type,
 )
-from custom_components.karlstadsenergi.sensor import (
+from custom_components.alingsasenergi.sensor import (
     _extract_fee_months,
     _extract_fee_series,
 )
@@ -396,58 +396,58 @@ class TestContractFixtureFlow:
 
 
 class TestSpotPriceFixtureFlow:
-    """Test spot price parsing from Evado fixture."""
+    """Test spot price parsing from fore.energy fixture."""
 
     @pytest.fixture
     def raw_spot(self) -> dict:
         return load_fixture("spot_prices")
 
     def test_parse_produces_all_price_points(self, raw_spot) -> None:
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiSpotPriceCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiSpotPriceCoordinator,
         )
 
-        result = KarlstadsenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
+        result = AlingsasenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
         assert len(result["prices"]) == 8
         assert result["region"] == "SE3"
 
     def test_prices_in_sek_per_kwh(self, raw_spot) -> None:
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiSpotPriceCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiSpotPriceCoordinator,
         )
 
-        result = KarlstadsenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
+        result = AlingsasenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
         # First bucket: 45.120 öre/kWh -> 0.4512 SEK/kWh
         assert result["prices"][0]["price_sek"] == 0.4512
         assert result["prices"][0]["price_ore"] == 45.120
 
     def test_prices_sorted_ascending(self, raw_spot) -> None:
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiSpotPriceCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiSpotPriceCoordinator,
         )
 
-        result = KarlstadsenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
+        result = AlingsasenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
         starts = [p["start"] for p in result["prices"]]
         assert starts == sorted(starts)
 
     def test_utc_plus_0000_parsed_correctly(self, raw_spot) -> None:
         """The +0000 format (not +00:00) must be handled."""
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiSpotPriceCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiSpotPriceCoordinator,
         )
 
-        result = KarlstadsenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
+        result = AlingsasenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
         first = result["prices"][0]
         assert first["start"].tzinfo is not None
         assert first["start"].utcoffset().total_seconds() == 0
 
     def test_price_range(self, raw_spot) -> None:
         """Spot prices in fixture have realistic range for SE3."""
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiSpotPriceCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiSpotPriceCoordinator,
         )
 
-        result = KarlstadsenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
+        result = AlingsasenergiSpotPriceCoordinator._parse_spot_data(raw_spot)
         all_sek = [p["price_sek"] for p in result["prices"]]
         assert min(all_sek) == 0.395  # 39.5 öre
         assert max(all_sek) == 0.558  # 55.8 öre
@@ -526,8 +526,8 @@ class TestApiMethodsWithFixtures:
     """
 
     @pytest.fixture
-    def api(self) -> KarlstadsenergiApi:
-        return KarlstadsenergiApi("199001011234", "password", "testpass")
+    def api(self) -> AlingsasenergiApi:
+        return AlingsasenergiApi("199001011234", "password", "testpass")
 
     @pytest.mark.asyncio
     async def test_authenticate_password_with_fixture(self, api) -> None:
@@ -547,7 +547,7 @@ class TestApiMethodsWithFixtures:
 
         with (
             patch.object(api, "_post", return_value=resp),
-            pytest.raises(KarlstadsenergiAuthError, match="Authentication failed"),
+            pytest.raises(AlingsasenergiAuthError, match="Authentication failed"),
         ):
             await api.authenticate_password()
 
@@ -580,7 +580,7 @@ class TestApiMethodsWithFixtures:
 
         with (
             patch.object(api, "_post", return_value=resp),
-            pytest.raises(KarlstadsenergiAuthError, match="CANCELLED"),
+            pytest.raises(AlingsasenergiAuthError, match="CANCELLED"),
         ):
             await api.bankid_poll("test-order-ref")
 
@@ -647,6 +647,6 @@ class TestApiMethodsWithFixtures:
 
         with (
             patch.object(api, "_post", return_value=resp),
-            pytest.raises(KarlstadsenergiAuthError, match="Login failed"),
+            pytest.raises(AlingsasenergiAuthError, match="Login failed"),
         ):
             await api.bankid_login("199001011234", "cust-id", "txn123")

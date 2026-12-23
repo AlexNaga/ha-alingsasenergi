@@ -15,8 +15,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from homeassistant.const import EntityCategory
 
-from custom_components.karlstadsenergi.const import DOMAIN, FEE_SENSORS, FEE_SUM
-from custom_components.karlstadsenergi.sensor import (
+from custom_components.alingsasenergi.const import DOMAIN, FEE_SENSORS, FEE_SUM
+from custom_components.alingsasenergi.sensor import (
     ContractSensor,
     DistrictHeatingConsumptionSensor,
     DistrictHeatingCostSensor,
@@ -127,7 +127,7 @@ class TestWasteCollectionSensor:
 
     def test_device_info_manufacturer(self) -> None:
         sensor = _make_waste_sensor()
-        assert sensor.device_info["manufacturer"] == "Karlstads Energi"
+        assert sensor.device_info["manufacturer"] == "Alingsås Energi"
 
     def test_device_info_identifiers(self) -> None:
         sensor = _make_waste_sensor()
@@ -136,7 +136,7 @@ class TestWasteCollectionSensor:
     def test_extra_state_attributes_include_address(self) -> None:
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["address"] == "Testgatan 1"
@@ -144,7 +144,7 @@ class TestWasteCollectionSensor:
     def test_extra_state_attributes_days_until_pickup(self) -> None:
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["days_until_pickup"] == 1
@@ -152,7 +152,7 @@ class TestWasteCollectionSensor:
     def test_extra_state_attributes_pickup_is_tomorrow_true(self) -> None:
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_tomorrow"] is True
@@ -160,7 +160,7 @@ class TestWasteCollectionSensor:
     def test_extra_state_attributes_pickup_is_today_false_when_tomorrow(self) -> None:
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_today"] is False
@@ -174,7 +174,7 @@ class TestWasteCollectionSensor:
     def test_container_size_in_extra_attributes(self) -> None:
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["container_size"] == "140L"
@@ -183,7 +183,7 @@ class TestWasteCollectionSensor:
         # Pickup date == today => pickup_is_today is True, days_until_pickup is 0
         data = {"dates": {"1": "2026-04-15"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 15, 8, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_today"] is True
@@ -193,7 +193,7 @@ class TestWasteCollectionSensor:
         # Pickup date == yesterday => pickup_is_today is False, days_until_pickup is -1
         data = {"dates": {"1": "2026-04-14"}}
         sensor = _make_waste_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 15, 8, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_today"] is False
@@ -212,7 +212,7 @@ class TestWasteCountdownMidnightRefresh:
         sensor = _make_waste_sensor({"dates": {"1": "2026-04-15"}})
         sensor.hass = MagicMock()
         with patch(
-            "custom_components.karlstadsenergi.sensor.async_track_time_change"
+            "custom_components.alingsasenergi.sensor.async_track_time_change"
         ) as mock_track:
             await sensor.async_added_to_hass()
         mock_track.assert_called_once()
@@ -228,7 +228,7 @@ class TestWasteCountdownMidnightRefresh:
         )
         sensor.hass = MagicMock()
         with patch(
-            "custom_components.karlstadsenergi.sensor.async_track_time_change"
+            "custom_components.alingsasenergi.sensor.async_track_time_change"
         ) as mock_track:
             await sensor.async_added_to_hass()
         mock_track.assert_called_once()
@@ -243,7 +243,7 @@ class TestWasteCountdownMidnightRefresh:
         # Same coordinator data (frozen pickup date), only the wall clock moves.
         # The recomputed attribute must follow the clock, not the stale value.
         sensor = _make_waste_sensor({"dates": {"1": "2026-04-15"}})
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 13, 12, 0, 0, tzinfo=datetime.UTC)
             assert sensor.extra_state_attributes["days_until_pickup"] == 2
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
@@ -282,7 +282,7 @@ class TestWasteCollectionSummary:
     def test_extra_state_attributes_days_until_pickup(self) -> None:
         data = {"next_dates": [{"Type": "Mat- och restavfall", "Date": "2026-04-15"}]}
         sensor = _make_summary_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 14, 12, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["days_until_pickup"] == 1
@@ -301,7 +301,7 @@ class TestWasteCollectionSummary:
     def test_pickup_is_today_when_same_day(self) -> None:
         data = {"next_dates": [{"Type": "Mat- och restavfall", "Date": "2026-04-15"}]}
         sensor = _make_summary_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 15, 8, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_today"] is True
@@ -311,7 +311,7 @@ class TestWasteCollectionSummary:
         # Pickup date == yesterday => pickup_is_today is False, days_until_pickup is -1
         data = {"next_dates": [{"Type": "Mat- och restavfall", "Date": "2026-04-14"}]}
         sensor = _make_summary_sensor(data)
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_dt.now.return_value = datetime.datetime(2026, 4, 15, 8, 0, 0, tzinfo=datetime.UTC)
             attrs = sensor.extra_state_attributes
         assert attrs["pickup_is_today"] is False
@@ -652,7 +652,7 @@ class TestSpotPriceSensor:
         data = {"current_price": 1.5, "prices": prices, "region": "SE3"}
         sensor = self._make_sensor(data)
 
-        with patch("custom_components.karlstadsenergi.sensor.dt_util") as mock_dt:
+        with patch("custom_components.alingsasenergi.sensor.dt_util") as mock_dt:
             mock_now = datetime(2026, 4, 14, 11, 0, 0, tzinfo=UTC)
             mock_dt.now.return_value = mock_now
             attrs = sensor.extra_state_attributes
@@ -766,7 +766,7 @@ class TestContractSensor:
 
     def test_device_info_manufacturer(self) -> None:
         sensor = self._make_sensor()
-        assert sensor.device_info["manufacturer"] == "Karlstads Energi"
+        assert sensor.device_info["manufacturer"] == "Alingsås Energi"
 
     def test_entity_category_is_diagnostic(self) -> None:
         sensor = self._make_sensor()
@@ -1070,7 +1070,7 @@ class TestDistrictHeatingDtSensor:
 
 
 # ---------------------------------------------------------------------------
-# Retain-last-value-on-failure behaviour (shared KarlstadsenergiEntity mixin)
+# Retain-last-value-on-failure behaviour (shared AlingsasenergiEntity mixin)
 # ---------------------------------------------------------------------------
 
 

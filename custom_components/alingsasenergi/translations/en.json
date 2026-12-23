@@ -10,8 +10,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Karlstadsenergi",
-        "description": "Choose data categories (waste only by default) and log in to your Karlstadsenergi account. Categories can be changed later in Configure. Customer number and password is recommended for most users.",
+        "title": "Alingsås Energi",
+        "description": "Choose data categories (waste only by default) and log in to your Alingsås Energi account. Categories can be changed later in Configure. Customer number and password is recommended for most users.",
         "data": {
           "enable_waste": "Waste collection",
           "enable_electricity": "Electricity consumption and costs",
@@ -25,7 +25,7 @@
         }
       },
       "bankid_personnummer": {
-        "title": "Karlstadsenergi - BankID",
+        "title": "Alingsås Energi - BankID",
         "description": "Enter your personnummer to start BankID authentication.",
         "data": {
           "personnummer": "Personnummer"
@@ -35,7 +35,7 @@
         }
       },
       "password": {
-        "title": "Karlstadsenergi - Login",
+        "title": "Alingsås Energi - Login",
         "description": "Enter your customer number and password.",
         "data": {
           "customer_number": "Customer number",
@@ -47,13 +47,13 @@
         }
       },
       "bankid": {
-        "title": "Karlstadsenergi - BankID",
+        "title": "Alingsås Energi - BankID",
         "description": "Sign in with BankID.\n\n**On another device:** scan this QR code with your BankID app. If it does not appear below, [open the QR code]({qr_url}).\n\n![BankID QR code]({qr_url})\n\n**On this device:** [open the BankID app]({bankid_url})\n\n*On a phone, the link above may not open BankID from inside the Home Assistant app. If so, scan the QR code from a computer, or open this page in your phone's browser.*\n\nAfter signing, click **Submit**.",
         "data": {}
       },
       "select_account": {
-        "title": "Karlstadsenergi - Select account",
-        "description": "Multiple accounts found. Choose which customer account to use. Each account represents a separate billing relationship with Karlstadsenergi.",
+        "title": "Alingsås Energi - Select account",
+        "description": "Multiple accounts found. Choose which customer account to use. Each account represents a separate billing relationship with Alingsås Energi.",
         "data": {
           "account": "Account"
         },
@@ -62,7 +62,7 @@
         }
       },
       "reauth_confirm": {
-        "title": "Karlstadsenergi - Re-authenticate",
+        "title": "Alingsås Energi - Re-authenticate",
         "description": "Your session has expired. Choose how to sign in again. You can switch method, e.g. from BankID to customer number & password.",
         "data": {
           "auth_method": "Authentication method"
@@ -75,9 +75,9 @@
     "error": {
       "no_features": "Select at least one data category.",
       "invalid_auth": "Invalid credentials",
-      "account_locked": "This account is locked by Karlstadsenergi. Check the account in the customer portal, then try again.",
+      "account_locked": "This account is locked by Alingsås Energi. Check the account in the customer portal, then try again.",
       "invalid_personnummer": "Invalid personnummer. Enter 10 or 12 digits.",
-      "cannot_connect": "Could not connect to Karlstadsenergi",
+      "cannot_connect": "Could not connect to Alingsås Energi",
       "bankid_pending": "BankID not yet signed. Open BankID app and try again.",
       "bankid_failed": "BankID authentication failed",
       "unknown": "Unexpected error"

@@ -25,14 +25,14 @@ jobs:
 
       - name: Create zip
         run: |
-          cd custom_components/karlstadsenergi
-          zip karlstadsenergi.zip -r ./
+          cd custom_components/alingsasenergi
+          zip alingsasenergi.zip -r ./
 
       - name: Upload zip to release
         uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de  # v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: ./custom_components/karlstadsenergi/karlstadsenergi.zip
-          asset_name: karlstadsenergi.zip
+          file: ./custom_components/alingsasenergi/alingsasenergi.zip
+          asset_name: alingsasenergi.zip
           tag: ${{ github.ref_name }}
           overwrite: true

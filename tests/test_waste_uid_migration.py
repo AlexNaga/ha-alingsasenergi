@@ -1,6 +1,6 @@
 """Tests for the waste unique_id migration map.
 
-When Karlstadsenergi renames a waste service (e.g. "Glas/Metall" ->
+When Alingsasenergi renames a waste service (e.g. "Glas/Metall" ->
 "Glas- och metallförpackningar") the old name-slug unique_id changes, which
 orphans the entity. _waste_uid_migration_map re-keys current services from the
 legacy slug-based unique_id to the stable FlexServiceId-based one.
@@ -8,8 +8,8 @@ legacy slug-based unique_id to the stable FlexServiceId-based one.
 
 from __future__ import annotations
 
-from custom_components.karlstadsenergi import _waste_uid_migration_map
-from custom_components.karlstadsenergi.const import DOMAIN, slug_for_waste_type
+from custom_components.alingsasenergi import _waste_uid_migration_map
+from custom_components.alingsasenergi.const import DOMAIN, slug_for_waste_type
 
 
 def _service(

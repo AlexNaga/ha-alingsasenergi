@@ -1,6 +1,6 @@
 # Advanced usage
 
-Service calls, template sensors, and automation examples for the Karlstadsenergi integration.
+Service calls, template sensors, and automation examples for the Alingsasenergi integration.
 
 ---
 
@@ -23,25 +23,25 @@ script:
     sequence:
       - action: homeassistant.update_entity
         target:
-          entity_id: sensor.karlstadsenergi_testgatan_1_mat_och_restavfall
+          entity_id: sensor.alingsasenergi_testgatan_1_mat_och_restavfall
 ```
 
-> **Note:** Replace the entity ID with your actual entity ID from **Settings -> Devices & Services -> Karlstadsenergi**.
+> **Note:** Replace the entity ID with your actual entity ID from **Settings -> Devices & Services -> Alingsasenergi**.
 
-### Refresh all Karlstadsenergi data at once
+### Refresh all Alingsasenergi data at once
 
 ```yaml
 script:
-  refresh_all_karlstadsenergi:
-    alias: "Refresh all Karlstadsenergi data"
+  refresh_all_alingsasenergi:
+    alias: "Refresh all Alingsasenergi data"
     sequence:
       - action: homeassistant.update_entity
         target:
           entity_id:
             # One entity per coordinator is enough -- the whole coordinator refreshes
-            - sensor.karlstadsenergi_testgatan_1_mat_och_restavfall  # waste
-            - sensor.karlstadsenergi_electricity_consumption          # consumption + price
-            - sensor.karlstadsenergi_spot_price                       # spot price
+            - sensor.alingsasenergi_testgatan_1_mat_och_restavfall  # waste
+            - sensor.alingsasenergi_electricity_consumption          # consumption + price
+            - sensor.alingsasenergi_spot_price                       # spot price
 ```
 
 ---
@@ -52,14 +52,14 @@ If you want data to be fresh for a morning dashboard check:
 
 ```yaml
 automation:
-  - alias: "Refresh Karlstadsenergi before morning"
+  - alias: "Refresh Alingsasenergi before morning"
     trigger:
       - platform: time
         at: "06:00:00"
     action:
       - action: homeassistant.update_entity
         target:
-          entity_id: sensor.karlstadsenergi_testgatan_1_mat_och_restavfall
+          entity_id: sensor.alingsasenergi_testgatan_1_mat_och_restavfall
 ```
 
 ---
@@ -73,7 +73,7 @@ template:
   - sensor:
       - name: "Waste pickup countdown"
         state: >
-          {% set days = state_attr('sensor.karlstadsenergi_testgatan_1_mat_och_restavfall', 'days_until_pickup') %}
+          {% set days = state_attr('sensor.alingsasenergi_testgatan_1_mat_och_restavfall', 'days_until_pickup') %}
           {% if days == 0 %}
             Today
           {% elif days == 1 %}
@@ -94,8 +94,8 @@ template:
       - name: "Estimated monthly electricity cost"
         unit_of_measurement: "SEK"
         state: >
-          {% set daily = state_attr('sensor.karlstadsenergi_electricity_consumption', 'average_daily') %}
-          {% set price = states('sensor.karlstadsenergi_spot_price') | float(0) %}
+          {% set daily = state_attr('sensor.alingsasenergi_electricity_consumption', 'average_daily') %}
+          {% set price = states('sensor.alingsasenergi_spot_price') | float(0) %}
           {% if daily and price > 0 %}
             {{ (daily * price * 30) | round(0) }}
           {% else %}
@@ -112,7 +112,7 @@ template:
       - name: "Power fee trend"
         unit_of_measurement: "SEK"
         state: >
-          {% set breakdown = state_attr('sensor.karlstadsenergi_power_fee', 'monthly_breakdown') %}
+          {% set breakdown = state_attr('sensor.alingsasenergi_power_fee', 'monthly_breakdown') %}
           {% if breakdown %}
             {% set values = breakdown.values() | list %}
             {{ values[-1] | round(0) }}
@@ -129,8 +129,8 @@ template:
   - sensor:
       - name: "Electricity price level"
         state: >
-          {% set price = states('sensor.karlstadsenergi_spot_price') | float(0) %}
-          {% set avg = state_attr('sensor.karlstadsenergi_spot_price', 'today_average') | float(0) %}
+          {% set price = states('sensor.alingsasenergi_spot_price') | float(0) %}
+          {% set avg = state_attr('sensor.alingsasenergi_spot_price', 'today_average') | float(0) %}
           {% if price <= 0 or avg <= 0 %}
             unknown
           {% elif price < avg * 0.7 %}
@@ -141,8 +141,8 @@ template:
             Normal
           {% endif %}
         icon: >
-          {% set price = states('sensor.karlstadsenergi_spot_price') | float(0) %}
-          {% set avg = state_attr('sensor.karlstadsenergi_spot_price', 'today_average') | float(0) %}
+          {% set price = states('sensor.alingsasenergi_spot_price') | float(0) %}
+          {% set avg = state_attr('sensor.alingsasenergi_spot_price', 'today_average') | float(0) %}
           {% if price > 0 and avg > 0 and price < avg * 0.7 %}
             mdi:arrow-down-bold
           {% elif price > 0 and avg > 0 and price > avg * 1.3 %}
@@ -162,7 +162,7 @@ template:
       - name: "Sauna session spot cost"
         unit_of_measurement: "SEK"
         state: >
-          {% set entity = 'sensor.karlstadsenergi_spot_price' %}
+          {% set entity = 'sensor.alingsasenergi_spot_price' %}
           {% set kwh = 10 %}
           {% set slots = 6 %}
           {% set buckets = (state_attr(entity, 'prices_today') or [])
@@ -192,7 +192,7 @@ automation:
   - alias: "Cheap electricity alert"
     trigger:
       - platform: numeric_state
-        entity_id: sensor.karlstadsenergi_spot_price
+        entity_id: sensor.alingsasenergi_spot_price
         below: 0.30
     condition:
       - condition: time
@@ -203,7 +203,7 @@ automation:
         data:
           title: "Low electricity price"
           message: >
-            Spot price is {{ states('sensor.karlstadsenergi_spot_price') }} SEK/kWh.
+            Spot price is {{ states('sensor.alingsasenergi_spot_price') }} SEK/kWh.
             Good time to run heavy appliances.
 ```
 
@@ -218,12 +218,12 @@ automation:
   - alias: "Smart plug follows spot price"
     trigger:
       - platform: state
-        entity_id: sensor.karlstadsenergi_spot_price
+        entity_id: sensor.alingsasenergi_spot_price
     action:
       - choose:
           - conditions:
               - condition: numeric_state
-                entity_id: sensor.karlstadsenergi_spot_price
+                entity_id: sensor.alingsasenergi_spot_price
                 below: 0.40
             sequence:
               - action: switch.turn_on
@@ -231,7 +231,7 @@ automation:
                   entity_id: switch.water_heater
           - conditions:
               - condition: numeric_state
-                entity_id: sensor.karlstadsenergi_spot_price
+                entity_id: sensor.alingsasenergi_spot_price
                 above: 0.80
             sequence:
               - action: switch.turn_off
@@ -284,16 +284,16 @@ Install Plotly Graph Card from the Marketplace or HACS (`lovelace-plotly-graph-c
 
 ```yaml
 type: custom:plotly-graph
-title: Elkostnader per månad (Karlstadsenergi)
+title: Elkostnader per månad (Alingsasenergi)
 raw_plotly_config: true
 fn: |
   $ex {
     const ids = [
-      'sensor.karlstadsenergi_testgatan_1_energiavgift',
-      'sensor.karlstadsenergi_testgatan_1_effektavgift',
-      'sensor.karlstadsenergi_testgatan_1_fast_avgift',
-      'sensor.karlstadsenergi_testgatan_1_energiskatt',
-      'sensor.karlstadsenergi_testgatan_1_moms'
+      'sensor.alingsasenergi_testgatan_1_energiavgift',
+      'sensor.alingsasenergi_testgatan_1_effektavgift',
+      'sensor.alingsasenergi_testgatan_1_fast_avgift',
+      'sensor.alingsasenergi_testgatan_1_energiskatt',
+      'sensor.alingsasenergi_testgatan_1_moms'
     ];
     const bd0 = hass.states[ids[0]]?.attributes?.monthly_breakdown || {};
     vars.months = Object.keys(bd0).sort().slice(-12);
@@ -303,35 +303,35 @@ fn: |
     });
   }
 entities:
-  - entity: sensor.karlstadsenergi_testgatan_1_energiavgift
+  - entity: sensor.alingsasenergi_testgatan_1_energiavgift
     name: Energiavgift
     type: bar
     x: $ex vars.months
     y: $ex vars.d[0]
     marker:
       color: "#2196F3"
-  - entity: sensor.karlstadsenergi_testgatan_1_effektavgift
+  - entity: sensor.alingsasenergi_testgatan_1_effektavgift
     name: Effektavgift
     type: bar
     x: $ex vars.months
     y: $ex vars.d[1]
     marker:
       color: "#FF9800"
-  - entity: sensor.karlstadsenergi_testgatan_1_fast_avgift
+  - entity: sensor.alingsasenergi_testgatan_1_fast_avgift
     name: Fast avgift
     type: bar
     x: $ex vars.months
     y: $ex vars.d[2]
     marker:
       color: "#4CAF50"
-  - entity: sensor.karlstadsenergi_testgatan_1_energiskatt
+  - entity: sensor.alingsasenergi_testgatan_1_energiskatt
     name: Energiskatt
     type: bar
     x: $ex vars.months
     y: $ex vars.d[3]
     marker:
       color: "#F44336"
-  - entity: sensor.karlstadsenergi_testgatan_1_moms
+  - entity: sensor.alingsasenergi_testgatan_1_moms
     name: Moms
     type: bar
     x: $ex vars.months

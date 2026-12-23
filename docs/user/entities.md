@@ -1,8 +1,8 @@
 # Entities
 
-> **Note:** Entity IDs shown in this document are examples. Your actual entity IDs depend on your address and installation. Check **Settings -> Devices & Services -> Karlstadsenergi** for your actual entity IDs.
+> **Note:** Entity IDs shown in this document are examples. Your actual entity IDs depend on your address and installation. Check **Settings -> Devices & Services -> Alingsasenergi** for your actual entity IDs.
 
-All entities created by the Karlstadsenergi integration, grouped by type. Entities are only created for the categories switched on under **Configure** (waste collection, electricity, district heating, contracts, spot prices). New installations collect waste collection data only; see [Choose what to collect](../../README.md#choose-what-to-collect).
+All entities created by the Alingsasenergi integration, grouped by type. Entities are only created for the categories switched on under **Configure** (waste collection, electricity, district heating, contracts, spot prices). New installations collect waste collection data only; see [Choose what to collect](../../README.md#choose-what-to-collect).
 
 ![Integration page showing devices and entities](../images/integration.png)
 
@@ -33,9 +33,9 @@ One sensor is created per active waste collection service at your address. Entit
 
 | Sensor | Entity ID example | State | Device class |
 |--------|-------------------|-------|--------------|
-| Mat- och restavfall | `sensor.karlstadsenergi_mat_och_restavfall` | Next pickup date | `date` |
-| Glas/Metall | `sensor.karlstadsenergi_glas_metall` | Next pickup date | `date` |
-| Plast- och pappersförpackningar | `sensor.karlstadsenergi_plast_och_pappersforpackningar` | Next pickup date | `date` |
+| Mat- och restavfall | `sensor.alingsasenergi_mat_och_restavfall` | Next pickup date | `date` |
+| Glas/Metall | `sensor.alingsasenergi_glas_metall` | Next pickup date | `date` |
+| Plast- och pappersförpackningar | `sensor.alingsasenergi_plast_och_pappersforpackningar` | Next pickup date | `date` |
 
 ### Waste sensor attributes
 
@@ -73,11 +73,11 @@ One calendar entity per waste type, compatible with HA's built-in Calendar card 
 
 | Calendar | Entity ID example | Event |
 |----------|-------------------|-------|
-| Food & residual waste | `calendar.karlstadsenergi_food_and_residual_waste_calendar` | All-day event on pickup date |
-| Glass/Metal | `calendar.karlstadsenergi_glass_metal_calendar` | All-day event on pickup date |
-| Plastic & paper packaging | `calendar.karlstadsenergi_plastic_paper_packaging_calendar` | All-day event on pickup date |
+| Food & residual waste | `calendar.alingsasenergi_food_and_residual_waste_calendar` | All-day event on pickup date |
+| Glass/Metal | `calendar.alingsasenergi_glass_metal_calendar` | All-day event on pickup date |
+| Plastic & paper packaging | `calendar.alingsasenergi_plastic_paper_packaging_calendar` | All-day event on pickup date |
 
-> **Note:** Each calendar entity shows only the **next scheduled pickup**. The Karlstadsenergi API provides the next date only, not a full recurring schedule.
+> **Note:** Each calendar entity shows only the **next scheduled pickup**. The Alingsasenergi API provides the next date only, not a full recurring schedule.
 
 ---
 
@@ -85,9 +85,9 @@ One calendar entity per waste type, compatible with HA's built-in Calendar card 
 
 | Binary sensor | Entity ID example | State |
 |---------------|-------------------|-------|
-| Food & residual waste | `binary_sensor.karlstadsenergi_food_and_residual_waste_pickup_tomorrow` | `on` if pickup is tomorrow |
-| Glass/Metal | `binary_sensor.karlstadsenergi_glass_metal_pickup_tomorrow` | `on` if pickup is tomorrow |
-| Plastic & paper packaging | `binary_sensor.karlstadsenergi_plastic_paper_packaging_pickup_tomorrow` | `on` if pickup is tomorrow |
+| Food & residual waste | `binary_sensor.alingsasenergi_food_and_residual_waste_pickup_tomorrow` | `on` if pickup is tomorrow |
+| Glass/Metal | `binary_sensor.alingsasenergi_glass_metal_pickup_tomorrow` | `on` if pickup is tomorrow |
+| Plastic & paper packaging | `binary_sensor.alingsasenergi_plastic_paper_packaging_pickup_tomorrow` | `on` if pickup is tomorrow |
 
 ---
 
@@ -99,7 +99,7 @@ One calendar entity per waste type, compatible with HA's built-in Calendar card 
 
 | Sensor | Entity ID example | State | Unit | Device class |
 |--------|-------------------|-------|------|--------------|
-| Electricity consumption | `sensor.karlstadsenergi_electricity_consumption` | Year-to-date consumption (kWh) | kWh | `energy` |
+| Electricity consumption | `sensor.alingsasenergi_electricity_consumption` | Year-to-date consumption (kWh) | kWh | `energy` |
 
 Note: the portal API provides historical data only. Consumption data may lag days or weeks behind real-time. The `latest_date` attribute shows the actual date of the most recent data point. This sensor is informational -- it does not have a `state_class` and is not directly tracked by the recorder. For energy tracking, see the external statistics below.
 
@@ -144,7 +144,7 @@ Derived from your invoice fee breakdown. Shows the latest invoiced month's effec
 
 | Sensor | Entity ID example | State | Unit |
 |--------|-------------------|-------|------|
-| Electricity price | `sensor.karlstadsenergi_electricity_price` | Effective price | SEK/kWh |
+| Electricity price | `sensor.alingsasenergi_electricity_price` | Effective price | SEK/kWh |
 
 ### Price sensor attributes
 
@@ -166,16 +166,16 @@ Derived from your invoice fee breakdown. Shows the latest invoiced month's effec
 
 ## Cost breakdown sensors
 
-Individual sensors for each fee component from the Karlstadsenergi invoice. Each sensor shows the latest month's amount. If you buy both electricity and grid service from Karlstads Energi, each sensor covers both parts: the consumption fee is the energy charge plus the grid transfer fee, the fixed fee is the trading fee plus the grid subscription, and VAT covers both, so the components add up to the total cost. Monthly cost data is also imported into HA long-term statistics for Energy Dashboard integration and history graphs.
+Individual sensors for each fee component from the Alingsasenergi invoice. Each sensor shows the latest month's amount. If you buy both electricity and grid service from Alingsås Energi, each sensor covers both parts: the consumption fee is the energy charge plus the grid transfer fee, the fixed fee is the trading fee plus the grid subscription, and VAT covers both, so the components add up to the total cost. Monthly cost data is also imported into HA long-term statistics for Energy Dashboard integration and history graphs.
 
 | Sensor | Entity ID example | State | Unit | Device class |
 |--------|-------------------|-------|------|--------------|
-| Consumption fee | `sensor.karlstadsenergi_consumption_fee` | Latest month energy charge | SEK | `monetary` |
-| Power fee | `sensor.karlstadsenergi_power_fee` | Latest month grid/power fee | SEK | `monetary` |
-| Fixed fee | `sensor.karlstadsenergi_fixed_fee` | Latest month fixed fee | SEK | `monetary` |
-| Energy tax | `sensor.karlstadsenergi_energy_tax` | Latest month energy tax | SEK | `monetary` |
-| VAT | `sensor.karlstadsenergi_vat` | Latest month VAT | SEK | `monetary` |
-| Total cost | `sensor.karlstadsenergi_total_cost` | Latest month total invoice | SEK | `monetary` |
+| Consumption fee | `sensor.alingsasenergi_consumption_fee` | Latest month energy charge | SEK | `monetary` |
+| Power fee | `sensor.alingsasenergi_power_fee` | Latest month grid/power fee | SEK | `monetary` |
+| Fixed fee | `sensor.alingsasenergi_fixed_fee` | Latest month fixed fee | SEK | `monetary` |
+| Energy tax | `sensor.alingsasenergi_energy_tax` | Latest month energy tax | SEK | `monetary` |
+| VAT | `sensor.alingsasenergi_vat` | Latest month VAT | SEK | `monetary` |
+| Total cost | `sensor.alingsasenergi_total_cost` | Latest month total invoice | SEK | `monetary` |
 
 ### Cost sensor attributes
 
@@ -190,12 +190,12 @@ Monthly fee data is imported into HA long-term statistics via `async_add_externa
 
 | Statistic ID pattern | Description |
 |---------------------|-------------|
-| `karlstadsenergi:cost_consumption_fee_{id}` | Monthly energy charge (SEK) |
-| `karlstadsenergi:cost_power_fee_{id}` | Monthly grid/power fee (SEK) |
-| `karlstadsenergi:cost_fixed_fee_{id}` | Monthly fixed fee (SEK) |
-| `karlstadsenergi:cost_energy_tax_{id}` | Monthly energy tax (SEK) |
-| `karlstadsenergi:cost_vat_{id}` | Monthly VAT (SEK) |
-| `karlstadsenergi:cost_total_cost_{id}` | Monthly total invoice (SEK) |
+| `alingsasenergi:cost_consumption_fee_{id}` | Monthly energy charge (SEK) |
+| `alingsasenergi:cost_power_fee_{id}` | Monthly grid/power fee (SEK) |
+| `alingsasenergi:cost_fixed_fee_{id}` | Monthly fixed fee (SEK) |
+| `alingsasenergi:cost_energy_tax_{id}` | Monthly energy tax (SEK) |
+| `alingsasenergi:cost_vat_{id}` | Monthly VAT (SEK) |
+| `alingsasenergi:cost_total_cost_{id}` | Monthly total invoice (SEK) |
 
 Each statistic tracks both the monthly value (`state`) and a running cumulative sum (`sum`). Only new months are imported on each coordinator refresh.
 
@@ -203,21 +203,21 @@ Each statistic tracks both the monthly value (`state`) and a running cumulative 
 
 ## District heating sensors
 
-> **Note:** District heating sensors are only created if your Karlstadsenergi account includes district heating (fjärrvärme). If you only have electricity, no DH sensors will appear. DH sensors are grouped under a separate device: **Karlstadsenergi Fjärrvärme**.
+> **Note:** District heating sensors are only created if your Alingsasenergi account includes district heating (fjärrvärme). If you only have electricity, no DH sensors will appear. DH sensors are grouped under a separate device: **Alingsasenergi Fjärrvärme**.
 
 ### District heating consumption
 
 | Sensor | Entity ID example | State | Unit | Device class |
 |--------|-------------------|-------|------|--------------|
-| Consumption | `sensor.karlstadsenergi_fjarrvarme_fjarrvarmeforbr` | Year-to-date consumption | kWh | `energy` |
+| Consumption | `sensor.alingsasenergi_fjarrvarme_fjarrvarmeforbr` | Year-to-date consumption | kWh | `energy` |
 
-Like the electricity consumption sensor, this shows historical data from the portal API. For energy tracking, use the external statistic `karlstadsenergi:district_heating_consumption_{id}`.
+Like the electricity consumption sensor, this shows historical data from the portal API. For energy tracking, use the external statistic `alingsasenergi:district_heating_consumption_{id}`.
 
 ### District heating price
 
 | Sensor | Entity ID example | State | Unit |
 |--------|-------------------|-------|------|
-| Price | `sensor.karlstadsenergi_fjarrvarme_fjvpris` | Effective price | SEK/kWh |
+| Price | `sensor.alingsasenergi_fjarrvarme_fjvpris` | Effective price | SEK/kWh |
 
 Derived from fee breakdown, same calculation method as the electricity price sensor.
 
@@ -232,7 +232,7 @@ Derived from fee breakdown, same calculation method as the electricity price sen
 | District heating VAT | Latest month VAT | SEK |
 | District heating total cost | Latest month total | SEK |
 
-Monthly DH fee data is imported into long-term statistics (prefixed `karlstadsenergi:dh_cost_*`).
+Monthly DH fee data is imported into long-term statistics (prefixed `alingsasenergi:dh_cost_*`).
 
 ### District heating flow (experimental)
 
@@ -269,11 +269,11 @@ The temperature difference sensor includes additional attributes:
 
 ## Spot price sensor
 
-Current Nord Pool electricity spot price for SE3 (Karlstad region), fetched from Karlstadsenergi's public Evado API every 15 minutes. No authentication required.
+Current Nord Pool electricity spot price for SE3 (Alingsås region), fetched from Alingsasenergi's public fore.energy API every 15 minutes. No authentication required.
 
 | Sensor | Entity ID example | State | Unit |
 |--------|-------------------|-------|------|
-| Spot price | `sensor.karlstadsenergi_spot_price` | Current spot price | SEK/kWh |
+| Spot price | `sensor.alingsasenergi_spot_price` | Current spot price | SEK/kWh |
 
 ### Energy Dashboard
 
@@ -282,12 +282,12 @@ The integration imports hourly consumption and monthly costs as external statist
 To try this out:
 
 1. Go to **Settings -> Dashboards -> Energy**.
-2. Under **Electricity grid**, add a **Grid consumption** source. In the picker, look for `Karlstadsenergi Electricity Consumption` -- this is the external statistic with hourly data imported from the portal.
+2. Under **Electricity grid**, add a **Grid consumption** source. In the picker, look for `Alingsasenergi Electricity Consumption` -- this is the external statistic with hourly data imported from the portal.
 3. For cost tracking, a couple of options that could work well:
-   - Use `karlstadsenergi:cost_total_cost_{id}` as a pre-calculated cost statistic based on your actual invoices.
-   - Alternatively, add `sensor.karlstadsenergi_spot_price` as a price entity and let HA calculate cost from consumption times price.
+   - Use `alingsasenergi:cost_total_cost_{id}` as a pre-calculated cost statistic based on your actual invoices.
+   - Alternatively, add `sensor.alingsasenergi_spot_price` as a price entity and let HA calculate cost from consumption times price.
 
-> **Note:** The consumption entity sensor (`sensor.karlstadsenergi_electricity_consumption`) shows year-to-date kWh but is not ideal for the Energy Dashboard since its data can lag days behind. The external statistic is generally a better fit for this purpose.
+> **Note:** The consumption entity sensor (`sensor.alingsasenergi_electricity_consumption`) shows year-to-date kWh but is not ideal for the Energy Dashboard since its data can lag days behind. The external statistic is generally a better fit for this purpose.
 
 ### Spot price attributes
 
@@ -303,7 +303,7 @@ To try this out:
 | `tomorrow_average` | float | Tomorrow's average price (if available) |
 | `prices_today` | list | Every 15-minute bucket starting today (local time): `{start, end, price}`, with `start`/`end` as ISO 8601 local time and `price` in SEK/kWh. Not stored in the recorder. |
 | `prices_tomorrow` | list | Same for tomorrow; empty until Nord Pool publishes tomorrow's prices (usually early afternoon). Not stored in the recorder. |
-| `stale` | bool | `true` if the current price is past its validity window (Evado API may be down) |
+| `stale` | bool | `true` if the current price is past its validity window (fore.energy API may be down) |
 
 ---
 
@@ -314,7 +314,7 @@ To try this out:
 One sensor per contract (grid, trading, waste). Entity IDs are based on the contract's internal `ContractId` from the API, not a fixed slug. The format is:
 
 ```
-sensor.karlstadsenergi_CUSTOMERID_contract_CONTRACTID
+sensor.alingsasenergi_CUSTOMERID_contract_CONTRACTID
 ```
 
 where `CUSTOMERID` and `CONTRACTID` are the values returned by the API for your account. The exact IDs will differ between installations.
@@ -347,7 +347,7 @@ automation:
   - alias: "Waste pickup reminder"
     trigger:
       - platform: state
-        entity_id: binary_sensor.karlstadsenergi_food_and_residual_waste_pickup_tomorrow
+        entity_id: binary_sensor.alingsasenergi_food_and_residual_waste_pickup_tomorrow
         to: "on"
     action:
       - action: notify.mobile_app
@@ -363,7 +363,7 @@ template:
   - sensor:
       - name: "Days until waste pickup"
         state: >
-          {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+          {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
           {{ (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none }}
         unit_of_measurement: "days"
 ```

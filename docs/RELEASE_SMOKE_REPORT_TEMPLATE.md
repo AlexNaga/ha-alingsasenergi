@@ -14,8 +14,8 @@ Use this report before tagging a release. Keep it short, factual, and reproducib
 
 ## Environment
 
-- Karlstadsenergi account type: `Password` / `BankID` / `Both`
-- Number of configured Karlstadsenergi entries:
+- Alingsasenergi account type: `Password` / `BankID` / `Both`
+- Number of configured Alingsasenergi entries:
 - Notes about test environment:
 
 ## Automated Tests

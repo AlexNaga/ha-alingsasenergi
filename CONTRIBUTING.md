@@ -1,4 +1,4 @@
-# Contributing to Karlstadsenergi for Home Assistant
+# Contributing to Alingsasenergi for Home Assistant
 
 First of all, **thank you for considering contributing to this project!**
 Everyone is welcome to participate, regardless of experience level or background.
@@ -30,8 +30,8 @@ We appreciate all kinds of contributions: code, documentation, bug reports, feat
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/krissen/karlstadsenergi-homeassistant.git
-   cd karlstadsenergi-homeassistant
+   git clone https://github.com/AlexNaga/ha-alingsasenergi.git
+   cd alingsasenergi-homeassistant
    ```
 
 2. Create a virtual environment:
@@ -54,8 +54,8 @@ The project uses a dedicated Home Assistant test instance at `../hass-test/confi
 1. Symlink the integration into the test instance:
 
    ```bash
-   ln -s "$(pwd)/custom_components/karlstadsenergi" \
-     ../hass-test/config/custom_components/karlstadsenergi
+   ln -s "$(pwd)/custom_components/alingsasenergi" \
+     ../hass-test/config/custom_components/alingsasenergi
    ```
 
 2. Start the test instance:

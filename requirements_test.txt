@@ -1,4 +1,4 @@
-# Test dependencies for karlstadsenergi-ha
+# Test dependencies for alingsasenergi-ha
 #
 # Pinned exact for reproducible CI: a floating "latest" HA (or ruff/pytest)
 # release periodically broke `main` with no change on our side. Dependabot

@@ -1,4 +1,4 @@
-# karlstadsenergi-ha -- General Guidelines
+# alingsasenergi-ha -- General Guidelines
 
 This document applies to the Supervisor and all subagents.
 

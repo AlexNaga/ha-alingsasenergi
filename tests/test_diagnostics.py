@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from homeassistant.components.diagnostics import async_redact_data
 
-from custom_components.karlstadsenergi.diagnostics import (
+from custom_components.alingsasenergi.diagnostics import (
     TO_REDACT_CONFIG,
     TO_REDACT_DATA,
 )

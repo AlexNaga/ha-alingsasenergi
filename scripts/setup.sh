@@ -128,7 +128,7 @@ echo "gitleaks already installed ($(gitleaks version 2>&1 | head -n1))"
 # have embedded (had it run) is moot -- only the binary itself matters
 # there, not any embedded invocation path, since `make check` calls it
 # directly rather than through a generated Git hook shim.
-persist_root="$HOME/.local/state/karlstadsenergi-prek/$prek_version"
+persist_root="$HOME/.local/state/alingsasenergi-prek/$prek_version"
 bin_dir="$persist_root/bin"
 echo "installing prek==$prek_version persistently for make check ..."
 if [ "$backend" = "pipx" ]; then

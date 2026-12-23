@@ -1,4 +1,4 @@
-"""Diagnostics support for Karlstadsenergi."""
+"""Diagnostics support for Alingsasenergi."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 
-from . import KarlstadsenergiConfigEntry
+from . import AlingsasenergiConfigEntry
 from .const import CONF_PERSONNUMMER
 
 TO_REDACT_CONFIG = {
@@ -42,7 +42,7 @@ TO_REDACT_DATA = {
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,  # noqa: ARG001 -- required by HA's diagnostics-handler contract
-    entry: KarlstadsenergiConfigEntry,
+    entry: AlingsasenergiConfigEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     runtime = entry.runtime_data

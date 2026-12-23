@@ -1,6 +1,6 @@
 """Live smoke tests against a real Home Assistant instance.
 
-These tests require a running HA instance with the karlstadsenergi
+These tests require a running HA instance with the alingsasenergi
 integration configured. Connection details are read from .env:
 
     HA_URL=http://localhost:8123
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.skipif(
     reason="Live HA tests require HA_URL and HA_TOKEN in .env",
 )
 
-DOMAIN = "karlstadsenergi"
+DOMAIN = "alingsasenergi"
 
 
 # ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ async def _get_config_entries(session: aiohttp.ClientSession) -> list[dict[str, 
 
 
 def _ke_entities(states: list[dict]) -> list[dict]:
-    """Filter states to karlstadsenergi entities only."""
+    """Filter states to alingsasenergi entities only."""
     return [s for s in states if DOMAIN in s["entity_id"]]
 
 
@@ -119,10 +119,10 @@ class TestIntegrationLoaded:
 
     @pytest.mark.asyncio
     async def test_config_entry_exists(self, ha_session) -> None:
-        """At least one karlstadsenergi config entry must be present."""
+        """At least one alingsasenergi config entry must be present."""
         entries = await _get_config_entries(ha_session)
         ke_entries = [e for e in entries if e.get("domain") == DOMAIN]
-        assert len(ke_entries) >= 1, "No karlstadsenergi config entry found"
+        assert len(ke_entries) >= 1, "No alingsasenergi config entry found"
 
     @pytest.mark.asyncio
     async def test_config_entry_state_loaded(self, ha_session) -> None:
@@ -138,10 +138,10 @@ class TestIntegrationLoaded:
 
     @pytest.mark.asyncio
     async def test_entities_exist(self, ha_session) -> None:
-        """At least one karlstadsenergi entity must be registered."""
+        """At least one alingsasenergi entity must be registered."""
         states = await _get_states(ha_session)
         ke = _ke_entities(states)
-        assert len(ke) >= 1, "No karlstadsenergi entities found"
+        assert len(ke) >= 1, "No alingsasenergi entities found"
 
 
 # ---------------------------------------------------------------------------
@@ -337,17 +337,17 @@ class TestConfigEntryMetadata:
 
     @pytest.mark.asyncio
     async def test_config_entry_title_no_full_name(self, ha_session) -> None:
-        """Config entry title should be 'Karlstadsenergi (CODE)', not contain full name."""
+        """Config entry title should be 'Alingsasenergi (CODE)', not contain full name."""
         entries = await _get_config_entries(ha_session)
         ke_entries = [e for e in entries if e.get("domain") == DOMAIN]
         for entry in ke_entries:
             title = entry.get("title", "")
-            # Title should match "Karlstadsenergi (CODE)" pattern
+            # Title should match "Alingsasenergi (CODE)" pattern
             # It should NOT contain three words before the parenthesis (name + surname)
             parts_before_paren = title.split("(")[0].strip().split()
-            assert len(parts_before_paren) <= 1 or parts_before_paren == ["Karlstadsenergi"], (
+            assert len(parts_before_paren) <= 1 or parts_before_paren == ["Alingsasenergi"], (
                 f"Config entry title '{title}' may contain a personal name. "
-                f"Expected format: 'Karlstadsenergi (CODE)'"
+                f"Expected format: 'Alingsasenergi (CODE)'"
             )
 
 

@@ -12,11 +12,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.karlstadsenergi.calendar import (
+from custom_components.alingsasenergi.calendar import (
     WasteCollectionCalendar,
     WasteCollectionSummaryCalendar,
 )
-from custom_components.karlstadsenergi.const import DOMAIN
+from custom_components.alingsasenergi.const import DOMAIN
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -285,7 +285,7 @@ class TestDetailedIdentifiers:
     def test_device_info_manufacturer(self) -> None:
         coord = _mock_coordinator(None)
         cal = _make_detailed_calendar(coord)
-        assert cal.device_info["manufacturer"] == "Karlstads Energi"
+        assert cal.device_info["manufacturer"] == "Alingsås Energi"
 
 
 # ---------------------------------------------------------------------------
@@ -469,7 +469,7 @@ class TestSummaryIdentifiers:
     def test_device_info_manufacturer(self) -> None:
         coord = _mock_coordinator(None)
         cal = _make_summary_calendar(coord)
-        assert cal.device_info["manufacturer"] == "Karlstads Energi"
+        assert cal.device_info["manufacturer"] == "Alingsås Energi"
 
     def test_address_is_stripped_of_whitespace(self) -> None:
         """Address from item should be stripped before use in device_info."""

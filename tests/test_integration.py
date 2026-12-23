@@ -14,20 +14,20 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 
-from custom_components.karlstadsenergi import (
-    KarlstadsenergiConsumptionCoordinator,
-    KarlstadsenergiContractCoordinator,
+from custom_components.alingsasenergi import (
+    AlingsasenergiConsumptionCoordinator,
+    AlingsasenergiContractCoordinator,
     _persist_session_cookies,
     async_setup_entry,
     async_unload_entry,
 )
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     AUTH_BANKID,
     AUTH_PASSWORD,
     BANKID_COMPLETE,
 )
-from custom_components.karlstadsenergi.config_flow import KarlstadsenergiConfigFlow
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.config_flow import AlingsasenergiConfigFlow
+from custom_components.alingsasenergi.const import (
     CONF_AUTH_METHOD,
     CONF_PERSONNUMMER,
     CONF_UPDATE_INTERVAL,
@@ -71,9 +71,9 @@ def _make_entry(
 
 def _make_api(*, auth_error: bool = False, connection_error: bool = False) -> MagicMock:
     """Build a mock API with sensible defaults for all coordinator calls."""
-    from custom_components.karlstadsenergi.api import (
-        KarlstadsenergiAuthError,
-        KarlstadsenergiConnectionError,
+    from custom_components.alingsasenergi.api import (
+        AlingsasenergiAuthError,
+        AlingsasenergiConnectionError,
     )
 
     api = MagicMock()
@@ -86,12 +86,12 @@ def _make_api(*, auth_error: bool = False, connection_error: bool = False) -> Ma
     # Waste coordinator methods
     if auth_error:
         api.async_get_flex_services = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("session expired")
+            side_effect=AlingsasenergiAuthError("session expired")
         )
     elif connection_error:
         api.async_get_flex_services = AsyncMock(return_value=[])
         api.async_get_next_flex_dates = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("timeout")
+            side_effect=AlingsasenergiConnectionError("timeout")
         )
     else:
         api.async_get_flex_services = AsyncMock(return_value=[])
@@ -115,8 +115,8 @@ def _make_api(*, auth_error: bool = False, connection_error: bool = False) -> Ma
     return api
 
 
-def _make_flow() -> KarlstadsenergiConfigFlow:
-    flow = KarlstadsenergiConfigFlow()
+def _make_flow() -> AlingsasenergiConfigFlow:
+    flow = AlingsasenergiConfigFlow()
     hass = MagicMock()
     hass.data = {}
     hass.config_entries = MagicMock()
@@ -164,7 +164,7 @@ def _persistent_cache(store: dict) -> type[_FakeCache]:
 def _patch_data_cache():
     """Replace the on-disk cache with an in-memory fake for all setup tests."""
     with patch(
-        "custom_components.karlstadsenergi._DataCache",
+        "custom_components.alingsasenergi._DataCache",
         _FakeCache,
     ):
         yield
@@ -184,11 +184,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -198,7 +198,7 @@ class TestAsyncSetupEntrySuccess:
 
     @pytest.mark.asyncio
     async def test_runtime_data_is_populated(self) -> None:
-        from custom_components.karlstadsenergi import KarlstadsenergiData
+        from custom_components.alingsasenergi import AlingsasenergiData
 
         hass = _make_hass()
         entry = _make_entry()
@@ -206,26 +206,26 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
             await async_setup_entry(hass, entry)
 
-        assert isinstance(entry.runtime_data, KarlstadsenergiData)
+        assert isinstance(entry.runtime_data, AlingsasenergiData)
         assert entry.runtime_data.api is api
 
     @pytest.mark.asyncio
     async def test_all_coordinators_present_in_runtime_data(self) -> None:
-        from custom_components.karlstadsenergi import (
-            KarlstadsenergiConsumptionCoordinator,
-            KarlstadsenergiContractCoordinator,
-            KarlstadsenergiSpotPriceCoordinator,
-            KarlstadsenergiWasteCoordinator,
+        from custom_components.alingsasenergi import (
+            AlingsasenergiConsumptionCoordinator,
+            AlingsasenergiContractCoordinator,
+            AlingsasenergiSpotPriceCoordinator,
+            AlingsasenergiWasteCoordinator,
         )
 
         hass = _make_hass()
@@ -234,21 +234,21 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
             await async_setup_entry(hass, entry)
 
         rd = entry.runtime_data
-        assert isinstance(rd.waste_coordinator, KarlstadsenergiWasteCoordinator)
-        assert isinstance(rd.consumption_coordinator, KarlstadsenergiConsumptionCoordinator)
-        assert isinstance(rd.contract_coordinator, KarlstadsenergiContractCoordinator)
-        assert isinstance(rd.spot_price_coordinator, KarlstadsenergiSpotPriceCoordinator)
+        assert isinstance(rd.waste_coordinator, AlingsasenergiWasteCoordinator)
+        assert isinstance(rd.consumption_coordinator, AlingsasenergiConsumptionCoordinator)
+        assert isinstance(rd.contract_coordinator, AlingsasenergiContractCoordinator)
+        assert isinstance(rd.spot_price_coordinator, AlingsasenergiSpotPriceCoordinator)
 
     @pytest.mark.asyncio
     async def test_platforms_are_forwarded(self) -> None:
@@ -258,11 +258,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -279,11 +279,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=cancel_fn,
             ) as mock_track,
         ):
@@ -308,11 +308,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -337,11 +337,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -357,11 +357,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -385,11 +385,11 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -399,7 +399,7 @@ class TestAsyncSetupEntrySuccess:
 
     @pytest.mark.asyncio
     async def test_spot_price_url_fetched_during_setup(self) -> None:
-        """SpotPriceCoordinator fetches from the public Evado URL during setup."""
+        """SpotPriceCoordinator fetches from the public fore.energy URL during setup."""
 
         hass = _make_hass()
         # Add a mock clientsession to hass for the SpotPriceCoordinator
@@ -417,15 +417,15 @@ class TestAsyncSetupEntrySuccess:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_get_clientsession",
+                "custom_components.alingsasenergi.async_get_clientsession",
                 return_value=mock_session,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -451,7 +451,7 @@ class TestAsyncSetupEntryAuthFailure:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryAuthFailed),
@@ -469,7 +469,7 @@ class TestAsyncSetupEntryAuthFailure:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryAuthFailed),
@@ -488,7 +488,7 @@ class TestAsyncSetupEntryAuthFailure:
         the account."""
         from homeassistant.exceptions import ConfigEntryAuthFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         hass = _make_hass()
         entry = _make_entry(
@@ -499,11 +499,11 @@ class TestAsyncSetupEntryAuthFailure:
             }
         )
         api = _make_api()
-        api.authenticate = AsyncMock(side_effect=KarlstadsenergiAuthError("bad credentials"))
+        api.authenticate = AsyncMock(side_effect=AlingsasenergiAuthError("bad credentials"))
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryAuthFailed),
@@ -531,7 +531,7 @@ class TestAsyncSetupEntryConnectionFailure:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryNotReady),
@@ -548,7 +548,7 @@ class TestAsyncSetupEntryConnectionFailure:
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryNotReady),
@@ -564,7 +564,7 @@ class TestAsyncSetupEntryConnectionFailure:
         """Password auth with no cookies that fails raises ConfigEntryNotReady."""
         from homeassistant.exceptions import ConfigEntryNotReady
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = _make_hass()
         entry = _make_entry(
@@ -575,11 +575,11 @@ class TestAsyncSetupEntryConnectionFailure:
             }
         )
         api = _make_api()
-        api.authenticate = AsyncMock(side_effect=KarlstadsenergiConnectionError("timeout"))
+        api.authenticate = AsyncMock(side_effect=AlingsasenergiConnectionError("timeout"))
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             pytest.raises(ConfigEntryNotReady),
@@ -598,22 +598,22 @@ class TestAsyncSetupEntryNonFatalFailures:
     @pytest.mark.asyncio
     async def test_setup_succeeds_when_consumption_fails(self) -> None:
         """Consumption failure is non-fatal; setup must still return True."""
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = _make_hass()
         entry = _make_entry()
         api = _make_api()
         api.async_get_consumption = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("consumption down")
+            side_effect=AlingsasenergiConnectionError("consumption down")
         )
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -623,22 +623,22 @@ class TestAsyncSetupEntryNonFatalFailures:
 
     @pytest.mark.asyncio
     async def test_setup_succeeds_when_contract_fails(self) -> None:
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = _make_hass()
         entry = _make_entry()
         api = _make_api()
         api.async_get_contract_details = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("contracts down")
+            side_effect=AlingsasenergiConnectionError("contracts down")
         )
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -656,22 +656,22 @@ class TestAsyncSetupEntryNonFatalFailures:
         """
         from homeassistant.exceptions import ConfigEntryAuthFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         hass = _make_hass()
         entry = _make_entry()
         api = _make_api()  # waste etc. succeed
         api.async_get_consumption = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("session expired")
+            side_effect=AlingsasenergiAuthError("session expired")
         )
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
             pytest.raises(ConfigEntryAuthFailed),
@@ -762,7 +762,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         result = await coord._async_update_data()
 
         assert "consumption" in result
@@ -781,7 +781,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         result = await coord._async_update_data()
 
         assert result["consumption"]["Status"] == "OK"
@@ -799,7 +799,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         result = await coord._async_update_data()
 
         api.async_get_hourly_consumption.assert_called_once()
@@ -815,7 +815,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         result = await coord._async_update_data()
 
         api.async_get_hourly_consumption.assert_not_called()
@@ -833,7 +833,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         result = await coord._async_update_data()
 
         assert "DetailedConsumptionChart" in result["fee_data"]
@@ -842,19 +842,19 @@ class TestConsumptionCoordinatorUpdate:
     async def test_raises_config_entry_auth_failed_on_auth_error(self) -> None:
         from homeassistant.exceptions import ConfigEntryAuthFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
         api.async_get_consumption = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("session expired")
+            side_effect=AlingsasenergiAuthError("session expired")
         )
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
 
         with pytest.raises(ConfigEntryAuthFailed):
             await coord._async_update_data()
@@ -863,17 +863,17 @@ class TestConsumptionCoordinatorUpdate:
     async def test_raises_update_failed_on_connection_error(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
-        api.async_get_consumption = AsyncMock(side_effect=KarlstadsenergiConnectionError("timeout"))
+        api.async_get_consumption = AsyncMock(side_effect=AlingsasenergiConnectionError("timeout"))
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
 
         with pytest.raises(UpdateFailed):
             await coord._async_update_data()
@@ -887,7 +887,7 @@ class TestConsumptionCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         coord._save_cookies = MagicMock()
 
         await coord._async_update_data()
@@ -898,17 +898,17 @@ class TestConsumptionCoordinatorUpdate:
     async def test_saves_cookies_even_on_connection_failure(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
-        api.async_get_consumption = AsyncMock(side_effect=KarlstadsenergiConnectionError("timeout"))
+        api.async_get_consumption = AsyncMock(side_effect=AlingsasenergiConnectionError("timeout"))
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry)
+        coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry)
         coord._save_cookies = MagicMock()
 
         with pytest.raises(UpdateFailed):
@@ -935,7 +935,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
         result = await coord._async_update_data()
 
         assert "contracts" in result
@@ -951,7 +951,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
         result = await coord._async_update_data()
 
         assert result["contracts"] == contracts
@@ -965,7 +965,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1", "site-2"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1", "site-2"])
         await coord._async_update_data()
 
         api.async_get_contract_details.assert_called_once_with(["site-1", "site-2"])
@@ -979,7 +979,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, [])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, [])
         await coord._async_update_data()
 
         api.async_get_contract_details.assert_called_once_with([])
@@ -988,19 +988,19 @@ class TestContractCoordinatorUpdate:
     async def test_raises_config_entry_auth_failed_on_auth_error(self) -> None:
         from homeassistant.exceptions import ConfigEntryAuthFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
         api.async_get_contract_details = AsyncMock(
-            side_effect=KarlstadsenergiAuthError("session expired")
+            side_effect=AlingsasenergiAuthError("session expired")
         )
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
 
         with pytest.raises(ConfigEntryAuthFailed):
             await coord._async_update_data()
@@ -1009,19 +1009,19 @@ class TestContractCoordinatorUpdate:
     async def test_raises_update_failed_on_connection_error(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
         api.async_get_contract_details = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("timeout")
+            side_effect=AlingsasenergiConnectionError("timeout")
         )
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
 
         with pytest.raises(UpdateFailed):
             await coord._async_update_data()
@@ -1035,7 +1035,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
         coord._save_cookies = MagicMock()
 
         await coord._async_update_data()
@@ -1046,19 +1046,19 @@ class TestContractCoordinatorUpdate:
     async def test_saves_cookies_even_on_update_failure(self) -> None:
         from homeassistant.helpers.update_coordinator import UpdateFailed
 
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         hass = MagicMock()
         hass.loop = MagicMock()
         hass.config_entries = MagicMock()
         api = _make_api()
         api.async_get_contract_details = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("timeout")
+            side_effect=AlingsasenergiConnectionError("timeout")
         )
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, ["site-1"])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, ["site-1"])
         coord._save_cookies = MagicMock()
 
         with pytest.raises(UpdateFailed):
@@ -1078,7 +1078,7 @@ class TestContractCoordinatorUpdate:
         entry = MagicMock()
         entry.data = {"session_cookies": {}}
 
-        coord = KarlstadsenergiContractCoordinator(hass, api, entry, [])
+        coord = AlingsasenergiContractCoordinator(hass, api, entry, [])
 
         assert coord.update_interval == timedelta(hours=24)
 
@@ -1104,7 +1104,7 @@ class TestBankIdFlowFullPath:
         )
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_bankid_personnummer(
@@ -1129,7 +1129,7 @@ class TestBankIdFlowFullPath:
         )
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             result = await flow.async_step_bankid_personnummer(
@@ -1171,7 +1171,7 @@ class TestBankIdFlowFullPath:
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             # Step 1: enter personnummer
@@ -1211,7 +1211,7 @@ class TestBankIdFlowFullPath:
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             await flow.async_step_bankid_personnummer(
@@ -1279,7 +1279,7 @@ class TestBankIdFlowFullPath:
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             await flow.async_step_bankid_personnummer(
@@ -1294,18 +1294,18 @@ class TestBankIdFlowFullPath:
     @pytest.mark.asyncio
     async def test_bankid_initiate_connection_error_shows_user_form(self) -> None:
         """Connection error during initiate shows 'cannot_connect' on user form."""
-        from custom_components.karlstadsenergi.api import KarlstadsenergiConnectionError
+        from custom_components.alingsasenergi.api import AlingsasenergiConnectionError
 
         flow = _make_flow()
 
         mock_api = MagicMock()
         mock_api.bankid_initiate = AsyncMock(
-            side_effect=KarlstadsenergiConnectionError("connect failed")
+            side_effect=AlingsasenergiConnectionError("connect failed")
         )
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             await flow.async_step_bankid_personnummer(
@@ -1320,7 +1320,7 @@ class TestBankIdFlowFullPath:
     @pytest.mark.asyncio
     async def test_bankid_login_auth_error_returns_to_form(self) -> None:
         """AuthError during _do_bankid_login returns to personnummer form."""
-        from custom_components.karlstadsenergi.api import KarlstadsenergiAuthError
+        from custom_components.alingsasenergi.api import AlingsasenergiAuthError
 
         flow = _make_flow()
 
@@ -1331,7 +1331,7 @@ class TestBankIdFlowFullPath:
             "sub_user_id": "",
         }
         mock_api = MagicMock()
-        mock_api.bankid_login = AsyncMock(side_effect=KarlstadsenergiAuthError("login rejected"))
+        mock_api.bankid_login = AsyncMock(side_effect=AlingsasenergiAuthError("login rejected"))
         mock_api.async_close = AsyncMock()
 
         flow._api = mock_api
@@ -1365,7 +1365,7 @@ class TestBankIdFlowFullPath:
         mock_api.async_close = AsyncMock()
 
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi",
             return_value=mock_api,
         ):
             await flow.async_step_bankid_personnummer(
@@ -1389,7 +1389,7 @@ class TestDeferredWasteEntityRegistration:
     ) -> None:
         """When waste_coordinator.data is None/empty at setup, a listener is
         registered. Once data arrives the listener calls async_add_entities."""
-        from custom_components.karlstadsenergi.sensor import (
+        from custom_components.alingsasenergi.sensor import (
             async_setup_entry as sensor_setup,
         )
 
@@ -1467,7 +1467,7 @@ class TestDeferredWasteEntityRegistration:
     @pytest.mark.asyncio
     async def test_waste_listener_not_registered_when_data_present(self) -> None:
         """When waste data is available at setup, no listener is registered."""
-        from custom_components.karlstadsenergi.sensor import (
+        from custom_components.alingsasenergi.sensor import (
             async_setup_entry as sensor_setup,
         )
 
@@ -1523,7 +1523,7 @@ class TestAsyncReloadEntry:
     async def test_reload_triggered_when_options_changed(self) -> None:
         """_async_reload_entry must call async_reload when options differ from
         setup_options stored in runtime_data."""
-        from custom_components.karlstadsenergi import _async_reload_entry
+        from custom_components.alingsasenergi import _async_reload_entry
 
         hass = _make_hass()
         hass.config_entries.async_reload = AsyncMock()
@@ -1546,7 +1546,7 @@ class TestAsyncReloadEntry:
         Reauth handles its own reload explicitly, so data-only entry updates --
         cookie saves in particular -- must never reload here.
         """
-        from custom_components.karlstadsenergi import _async_reload_entry
+        from custom_components.alingsasenergi import _async_reload_entry
 
         hass = _make_hass()
         hass.config_entries.async_reload = AsyncMock()
@@ -1571,7 +1571,7 @@ class TestAsyncReloadEntry:
     async def test_reload_not_triggered_when_both_options_empty(self) -> None:
         """_async_reload_entry does not reload when neither current nor setup options
         have been customised (both are empty dicts)."""
-        from custom_components.karlstadsenergi import _async_reload_entry
+        from custom_components.alingsasenergi import _async_reload_entry
 
         hass = _make_hass()
         hass.config_entries.async_reload = AsyncMock()
@@ -1605,17 +1605,17 @@ class TestUpdateIntervalClamping:
     async def test_interval_zero_clamped_to_minimum(self) -> None:
         from datetime import timedelta
 
-        from custom_components.karlstadsenergi.const import MIN_UPDATE_INTERVAL
+        from custom_components.alingsasenergi.const import MIN_UPDATE_INTERVAL
 
         hass, entry, api = self._setup_args(0)
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -1628,17 +1628,17 @@ class TestUpdateIntervalClamping:
     async def test_interval_999_clamped_to_maximum(self) -> None:
         from datetime import timedelta
 
-        from custom_components.karlstadsenergi.const import MAX_UPDATE_INTERVAL
+        from custom_components.alingsasenergi.const import MAX_UPDATE_INTERVAL
 
         hass, entry, api = self._setup_args(999)
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -1651,17 +1651,17 @@ class TestUpdateIntervalClamping:
     async def test_interval_at_minimum_boundary_is_accepted(self) -> None:
         from datetime import timedelta
 
-        from custom_components.karlstadsenergi.const import MIN_UPDATE_INTERVAL
+        from custom_components.alingsasenergi.const import MIN_UPDATE_INTERVAL
 
         hass, entry, api = self._setup_args(MIN_UPDATE_INTERVAL)
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):
@@ -1674,17 +1674,17 @@ class TestUpdateIntervalClamping:
     async def test_interval_at_maximum_boundary_is_accepted(self) -> None:
         from datetime import timedelta
 
-        from custom_components.karlstadsenergi.const import MAX_UPDATE_INTERVAL
+        from custom_components.alingsasenergi.const import MAX_UPDATE_INTERVAL
 
         hass, entry, api = self._setup_args(MAX_UPDATE_INTERVAL)
 
         with (
             patch(
-                "custom_components.karlstadsenergi.KarlstadsenergiApi",
+                "custom_components.alingsasenergi.AlingsasenergiApi",
                 return_value=api,
             ),
             patch(
-                "custom_components.karlstadsenergi.async_track_time_interval",
+                "custom_components.alingsasenergi.async_track_time_interval",
                 return_value=MagicMock(),
             ),
         ):

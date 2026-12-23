@@ -1,4 +1,4 @@
-"""Shared base entity for the Karlstadsenergi integration."""
+"""Shared base entity for the Alingsasenergi integration."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import (
 _CoordinatorT = TypeVar("_CoordinatorT", bound=DataUpdateCoordinator)
 
 
-class KarlstadsenergiEntity(CoordinatorEntity[_CoordinatorT]):
+class AlingsasenergiEntity(CoordinatorEntity[_CoordinatorT]):
     """Base entity that retains its last value when an update fails.
 
     The portal can force re-authentication often -- a BankID session expires

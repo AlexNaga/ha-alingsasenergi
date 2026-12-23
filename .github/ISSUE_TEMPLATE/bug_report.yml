@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug with the Karlstadsenergi integration
+description: Report a bug with the Alingsasenergi integration
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -8,8 +8,8 @@ body:
       value: |
         Thanks for reporting a bug! Please fill out the fields below so we can diagnose the issue quickly.
 
-        **Before submitting**, please check the [Troubleshooting Guide](https://github.com/krissen/karlstadsenergi-homeassistant/blob/HEAD/docs/user/troubleshooting.md):
-        - [ ] I checked that the [Karlstads Energi portal](https://minasidor.karlstadsenergi.se) is accessible
+        **Before submitting**, please check the [Troubleshooting Guide](https://github.com/AlexNaga/ha-alingsasenergi/blob/HEAD/docs/user/troubleshooting.md):
+        - [ ] I checked that the [Alingsås Energi portal](https://minasidor.alingsasenergi.se) is accessible
         - [ ] I checked the Home Assistant logs for errors (Settings > System > Logs)
         - [ ] I restarted Home Assistant and the issue persists
 
@@ -47,8 +47,8 @@ body:
     attributes:
       label: Affected sensors or entities
       description: |
-        Which entity IDs are affected? Find them in Developer Tools > States (Settings > Developer Tools > States in HA 2026.2+), search for "karlstadsenergi".
-      placeholder: "sensor.karlstadsenergi_electricity_price_12345"
+        Which entity IDs are affected? Find them in Developer Tools > States (Settings > Developer Tools > States in HA 2026.2+), search for "alingsasenergi".
+      placeholder: "sensor.alingsasenergi_electricity_price_12345"
     validations:
       required: false
 
@@ -57,7 +57,7 @@ body:
     attributes:
       label: Integration version
       description: |
-        Settings > Devices & Services > click Karlstadsenergi > three-dot menu (top right) > About.
+        Settings > Devices & Services > click Alingsasenergi > three-dot menu (top right) > About.
       placeholder: "0.2.1"
     validations:
       required: true
@@ -87,7 +87,7 @@ body:
     attributes:
       label: Home Assistant log errors
       description: |
-        Settings > System > Logs. Search for "karlstadsenergi" and copy any relevant entries.
+        Settings > System > Logs. Search for "alingsasenergi" and copy any relevant entries.
       render: text
     validations:
       required: false

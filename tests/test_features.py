@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from custom_components.karlstadsenergi import (
+from custom_components.alingsasenergi import (
     SITE_CACHE_KEY,
-    KarlstadsenergiSpotPriceCoordinator,
+    AlingsasenergiSpotPriceCoordinator,
     _async_reload_entry,
     async_setup_entry,
     async_unload_entry,
@@ -24,12 +24,12 @@ from custom_components.karlstadsenergi import (
     calendar,
     sensor,
 )
-from custom_components.karlstadsenergi.api import (
-    KarlstadsenergiAuthError,
-    KarlstadsenergiConnectionError,
+from custom_components.alingsasenergi.api import (
+    AlingsasenergiAuthError,
+    AlingsasenergiConnectionError,
 )
-from custom_components.karlstadsenergi.config_flow import KarlstadsenergiOptionsFlow
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.config_flow import AlingsasenergiOptionsFlow
+from custom_components.alingsasenergi.const import (
     CONF_CONTRACTS,
     CONF_DISTRICT_HEATING,
     CONF_ELECTRICITY,
@@ -42,7 +42,7 @@ from custom_components.karlstadsenergi.const import (
     NEW_FEATURE_DEFAULTS,
     resolve_features,
 )
-from custom_components.karlstadsenergi.diagnostics import async_get_config_entry_diagnostics
+from custom_components.alingsasenergi.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import load_fixture
 from .test_config_flow import _make_flow, _mock_password_api
@@ -82,23 +82,23 @@ def setup_environment() -> Iterator[SimpleNamespace]:
     api.async_get_flex_dates = AsyncMock(return_value={"42": "2026-12-01"})
     api.async_get_contract_details.return_value = [{"UtilityName": "Elnät - Nätavtal"}]
     with (
-        patch("custom_components.karlstadsenergi.KarlstadsenergiApi", return_value=api),
-        patch("custom_components.karlstadsenergi._DataCache", _FakeCache),
+        patch("custom_components.alingsasenergi.AlingsasenergiApi", return_value=api),
+        patch("custom_components.alingsasenergi._DataCache", _FakeCache),
         patch(
-            "custom_components.karlstadsenergi._migrate_waste_unique_ids", new_callable=AsyncMock
+            "custom_components.alingsasenergi._migrate_waste_unique_ids", new_callable=AsyncMock
         ),
         patch(
-            "custom_components.karlstadsenergi.async_track_time_interval", return_value=MagicMock()
+            "custom_components.alingsasenergi.async_track_time_interval", return_value=MagicMock()
         ) as heartbeat,
         patch.object(
-            KarlstadsenergiSpotPriceCoordinator, "_async_update_data", AsyncMock(return_value={})
+            AlingsasenergiSpotPriceCoordinator, "_async_update_data", AsyncMock(return_value={})
         ),
         patch(
-            "custom_components.karlstadsenergi._UtilityConsumptionCoordinator._async_import_consumption_statistics",
+            "custom_components.alingsasenergi._UtilityConsumptionCoordinator._async_import_consumption_statistics",
             new_callable=AsyncMock,
         ) as statistics,
         patch(
-            "custom_components.karlstadsenergi._UtilityConsumptionCoordinator._async_import_fee_statistics",
+            "custom_components.alingsasenergi._UtilityConsumptionCoordinator._async_import_fee_statistics",
             new_callable=AsyncMock,
         ) as fees,
     ):
@@ -146,7 +146,7 @@ async def test_each_category_independent(setup_environment: SimpleNamespace, ena
     await coord.async_request_refresh()
     if enabled in (CONF_WASTE, CONF_SPOT):
         with patch(
-            "custom_components.karlstadsenergi.dt_util.utcnow",
+            "custom_components.alingsasenergi.dt_util.utcnow",
             return_value=datetime.now(UTC) + timedelta(days=2),
         ):
             await coord.async_refresh()
@@ -163,7 +163,7 @@ async def test_each_category_independent(setup_environment: SimpleNamespace, ena
     if enabled != CONF_CONTRACTS:
         env.api.async_get_contract_details.assert_not_awaited()
     if enabled != CONF_SPOT:
-        KarlstadsenergiSpotPriceCoordinator._async_update_data.assert_not_awaited()
+        AlingsasenergiSpotPriceCoordinator._async_update_data.assert_not_awaited()
     if enabled in (CONF_WASTE, CONF_SPOT, CONF_CONTRACTS):
         env.api.async_get_hourly_consumption.assert_not_awaited()
         env.api.async_get_monthly_consumption.assert_not_awaited()
@@ -223,7 +223,7 @@ async def test_disabled_cache_cannot_hide_waste_startup_failure(
 ) -> None:
     env = setup_environment
     env.api.async_get_flex_services.return_value = []
-    env.api.async_get_next_flex_dates.side_effect = KarlstadsenergiConnectionError("offline")
+    env.api.async_get_next_flex_dates.side_effect = AlingsasenergiConnectionError("offline")
     cached = {
         f"{DOMAIN}_{name}": {"data": {"old": True}}
         for name in ("consumption", "district_heating", "contracts", "spot_price")
@@ -263,7 +263,7 @@ async def test_options_preserve_settings_and_reject_all_off() -> None:
     entry = _make_entry(
         options={**selections(CONF_WASTE), CONF_UPDATE_INTERVAL: 12, CONF_HISTORY_YEARS: 7}
     )
-    flow = KarlstadsenergiOptionsFlow()
+    flow = AlingsasenergiOptionsFlow()
     flow.hass = _make_hass()
     flow.hass.config_entries.async_get_known_entry.return_value = entry
     flow.handler = entry.entry_id
@@ -298,7 +298,7 @@ async def test_initial_auth_explicit_selection_and_no_disabled_waste_validation(
         result = await flow._do_bankid_login({"customer_id": "id", "customer_code": "123"})
     else:
         with patch(
-            "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi", return_value=api
+            "custom_components.alingsasenergi.config_flow.AlingsasenergiApi", return_value=api
         ):
             result = await flow.async_step_password(
                 {"customer_number": "123", "password": "secret"}
@@ -327,7 +327,7 @@ async def test_reauth_preserves_data_options_and_switches(bankid: bool) -> None:
             await flow._do_bankid_login({"customer_id": "id", "customer_code": "123"})
         else:
             with patch(
-                "custom_components.karlstadsenergi.config_flow.KarlstadsenergiApi", return_value=api
+                "custom_components.alingsasenergi.config_flow.AlingsasenergiApi", return_value=api
             ):
                 await flow.async_step_password({"customer_number": "123", "password": "secret"})
         assert resolve_features(update.call_args.kwargs["data"], entry.options) == selections(
@@ -439,7 +439,7 @@ async def test_discovery_metadata_changes_recover_without_reload(
     env.api.async_get_consumption.return_value = updated
     before = env.api.async_get_consumption.await_count
     with patch(
-        "custom_components.karlstadsenergi.dt_util.utcnow",
+        "custom_components.alingsasenergi.dt_util.utcnow",
         return_value=datetime.now(UTC) + timedelta(days=2),
     ):
         if electricity:
@@ -465,7 +465,7 @@ async def test_initial_discovery_failure_recovers(
     env = setup_environment
     response = env.api.async_get_consumption.return_value
     if failure == "error":
-        env.api.async_get_consumption.side_effect = KarlstadsenergiConnectionError("offline")
+        env.api.async_get_consumption.side_effect = AlingsasenergiConnectionError("offline")
     else:
         env.api.async_get_consumption.return_value = {}
     enabled = [CONF_DISTRICT_HEATING, CONF_CONTRACTS]
@@ -548,7 +548,7 @@ async def test_site_device_identity_matrix(
     """
     env = setup_environment
     store: dict = {}
-    with patch("custom_components.karlstadsenergi._DataCache", _persistent_cache(store)):
+    with patch("custom_components.alingsasenergi._DataCache", _persistent_cache(store)):
         before = await _setup_and_collect_devices(
             env, _make_entry(options=_site_options(prev_electricity))
         )
@@ -556,7 +556,7 @@ async def test_site_device_identity_matrix(
         if not has_slice:
             del store[SITE_CACHE_KEY]
         if fails:
-            env.api.async_get_consumption.side_effect = KarlstadsenergiConnectionError("offline")
+            env.api.async_get_consumption.side_effect = AlingsasenergiConnectionError("offline")
         after = await _setup_and_collect_devices(
             env, _make_entry(options=_site_options(this_electricity))
         )
@@ -575,8 +575,8 @@ async def test_new_install_without_known_site_uses_customer_devices(
     setup_environment: SimpleNamespace,
 ) -> None:
     env = setup_environment
-    env.api.async_get_consumption.side_effect = KarlstadsenergiConnectionError("offline")
-    with patch("custom_components.karlstadsenergi._DataCache", _persistent_cache({})):
+    env.api.async_get_consumption.side_effect = AlingsasenergiConnectionError("offline")
+    with patch("custom_components.alingsasenergi._DataCache", _persistent_cache({})):
         devices = await _setup_and_collect_devices(env, _make_entry(options=selections(CONF_SPOT)))
 
     assert devices
@@ -656,7 +656,7 @@ async def test_waste_only_auth_failure_keeps_cached_entities(
         "next_dates": [],
     }
     cached = {f"{DOMAIN}_waste": {"data": waste}}
-    env.api.async_get_flex_services.side_effect = KarlstadsenergiAuthError("expired")
+    env.api.async_get_flex_services.side_effect = AlingsasenergiAuthError("expired")
     entry = _make_entry(options=selections(CONF_WASTE))
     with patch.object(_FakeCache, "async_load", AsyncMock(return_value=cached)):
         await async_setup_entry(env.hass, entry)
@@ -709,7 +709,7 @@ async def test_spot_only_password_entry_does_not_authenticate_at_startup(
 @pytest.mark.asyncio
 async def test_partial_legacy_options_roundtrip() -> None:
     entry = _make_entry(options={CONF_ELECTRICITY: False, CONF_UPDATE_INTERVAL: 12})
-    flow = KarlstadsenergiOptionsFlow()
+    flow = AlingsasenergiOptionsFlow()
     flow.hass = _make_hass()
     flow.hass.config_entries.async_get_known_entry.return_value = entry
     flow.handler = entry.entry_id

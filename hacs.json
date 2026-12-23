@@ -1,8 +1,8 @@
 {
-  "name": "Karlstadsenergi",
+  "name": "Alingsås Energi",
   "render_readme": true,
   "zip_release": true,
-  "filename": "karlstadsenergi.zip",
+  "filename": "alingsasenergi.zip",
   "country": ["SE"],
   "homeassistant": "2025.11.0"
 }

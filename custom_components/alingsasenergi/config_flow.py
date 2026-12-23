@@ -1,4 +1,4 @@
-"""Config flow for Karlstadsenergi integration."""
+"""Config flow for Alingsasenergi integration."""
 
 from __future__ import annotations
 
@@ -34,10 +34,10 @@ from .api import (
     BANKID_COMPLETE,
     BANKID_OUTSTANDING,
     BANKID_USER_SIGN,
-    KarlstadsenergiAccountLockedError,
-    KarlstadsenergiApi,
-    KarlstadsenergiAuthError,
-    KarlstadsenergiConnectionError,
+    AlingsasenergiAccountLockedError,
+    AlingsasenergiApi,
+    AlingsasenergiAuthError,
+    AlingsasenergiConnectionError,
 )
 from .const import (
     CONF_AUTH_METHOD,
@@ -66,12 +66,12 @@ _LOGGER = logging.getLogger(__name__)
 # bytes here, keyed by the per-order transaction id, and expose them through a
 # tiny HTTP view that the description links to. A user on a desktop can then
 # scan the QR with the BankID app on their phone.
-QR_URL_BASE = "/api/karlstadsenergi/bankid_qr"
+QR_URL_BASE = "/api/alingsasenergi/bankid_qr"
 _QR_VIEW_KEY = f"{DOMAIN}_bankid_qr_view"
 _QR_STORE: dict[str, bytes] = {}
 
 
-class KarlstadsenergiBankIDQRView(HomeAssistantView):
+class AlingsasenergiBankIDQRView(HomeAssistantView):
     """Serve the BankID QR PNG so it can be scanned cross-device.
 
     The token is a random per-order transaction id, and scanning the QR only
@@ -82,7 +82,7 @@ class KarlstadsenergiBankIDQRView(HomeAssistantView):
     """
 
     url = QR_URL_BASE + "/{token}"
-    name = "api:karlstadsenergi:bankid_qr"
+    name = "api:alingsasenergi:bankid_qr"
     requires_auth = False
 
     async def get(self, request: web.Request, token: str) -> web.Response:  # noqa: ARG002 -- required by HomeAssistantView's request-handler contract
@@ -117,7 +117,7 @@ def _register_qr_view(hass: HomeAssistant) -> None:
     """Register the QR view once per HA instance."""
     if hass.data.get(_QR_VIEW_KEY):
         return
-    hass.http.register_view(KarlstadsenergiBankIDQRView())
+    hass.http.register_view(AlingsasenergiBankIDQRView())
     hass.data[_QR_VIEW_KEY] = True
 
 
@@ -135,8 +135,8 @@ def _auth_method_selector() -> SelectSelector:
     )
 
 
-class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Karlstadsenergi."""
+class AlingsasenergiConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Alingsasenergi."""
 
     VERSION = 1
     MINOR_VERSION = 1
@@ -144,7 +144,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._personnummer: str = ""
         self._auth_method: str = AUTH_PASSWORD
-        self._api: KarlstadsenergiApi | None = None
+        self._api: AlingsasenergiApi | None = None
         self._bankid_init: dict[str, str] = {}
         self._accounts: list[dict[str, Any]] = []
         self._reauth_customer_code: str = ""
@@ -224,7 +224,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.source != "reauth":
                 self._abort_if_unique_id_configured()
 
-            api = KarlstadsenergiApi(
+            api = AlingsasenergiApi(
                 customer_number,
                 AUTH_PASSWORD,
                 password,
@@ -234,11 +234,11 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self._features[CONF_WASTE]:
                     await api.async_get_next_flex_dates()
                 cookies = api.get_session_cookies()
-            except KarlstadsenergiAccountLockedError:
+            except AlingsasenergiAccountLockedError:
                 errors["base"] = "account_locked"
-            except KarlstadsenergiAuthError:
+            except AlingsasenergiAuthError:
                 errors["base"] = "invalid_auth"
-            except KarlstadsenergiConnectionError:
+            except AlingsasenergiConnectionError:
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected error during password setup")
@@ -259,7 +259,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self._reauth_update_and_reload(new_data)
 
                 return self.async_create_entry(
-                    title=f"Karlstadsenergi ({customer_number})",
+                    title=f"Alingsås Energi ({customer_number})",
                     data={**new_data, **self._features},
                 )
 
@@ -287,7 +287,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
         # A Submit that arrives without a live client was acting on a dead
         # order, so void it -- the fresh order created below is what counts.
         if self._api is None:
-            self._api = KarlstadsenergiApi(self._personnummer, AUTH_BANKID)
+            self._api = AlingsasenergiApi(self._personnummer, AUTH_BANKID)
             user_input = None
 
         if user_input is not None:
@@ -343,10 +343,10 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
                         errors={"base": "bankid_failed"},
                     )
                 errors["base"] = "bankid_pending"
-            except KarlstadsenergiAuthError as err:
+            except AlingsasenergiAuthError as err:
                 _LOGGER.error("BankID auth failed: %s", err)
                 errors["base"] = "bankid_failed"
-            except KarlstadsenergiConnectionError as err:
+            except AlingsasenergiConnectionError as err:
                 _LOGGER.error("BankID connection error: %s", err)
                 await self._cleanup_api()
                 return self._show_user_form({"base": "cannot_connect"})
@@ -364,7 +364,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
             self._forget_qr()
             self._bankid_init = await self._api.bankid_initiate()
             self._store_qr()
-        except KarlstadsenergiConnectionError:
+        except AlingsasenergiConnectionError:
             await self._cleanup_api()
             return self._show_user_form({"base": "cannot_connect"})
 
@@ -566,7 +566,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.source != "reauth":
                 self._abort_if_unique_id_configured()
 
-            title = f"Karlstadsenergi ({customer_code})"
+            title = f"Alingsås Energi ({customer_code})"
 
             new_data = {
                 CONF_PERSONNUMMER: self._personnummer,
@@ -582,7 +582,7 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
 
             return self.async_create_entry(title=title, data={**new_data, **self._features})
 
-        except KarlstadsenergiAuthError as err:
+        except AlingsasenergiAuthError as err:
             _LOGGER.error("BankID login failed: %s", err)
             await self._cleanup_api()
             return self.async_show_form(
@@ -604,11 +604,11 @@ class KarlstadsenergiConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(
         config_entry: ConfigEntry,  # noqa: ARG004 -- required by HA's ConfigFlow contract
     ) -> OptionsFlow:
-        return KarlstadsenergiOptionsFlow()
+        return AlingsasenergiOptionsFlow()
 
 
-class KarlstadsenergiOptionsFlow(OptionsFlow):
-    """Handle options for Karlstadsenergi."""
+class AlingsasenergiOptionsFlow(OptionsFlow):
+    """Handle options for Alingsasenergi."""
 
     async def async_step_init(
         self,

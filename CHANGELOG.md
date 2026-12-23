@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Choose your authentication method when re-authenticating** -- when a session expires, the re-authentication ("Reconfigure") dialog now lets you pick how to sign in again -- customer number & password, or Mobile BankID -- instead of being locked to the method you first set up with. This makes it easy to move a BankID account over to customer number & password (which re-authenticates silently and indefinitely) without deleting and re-adding the integration.
 
 ### Fixed
-- **Waste entities no longer break when the portal renames a service** -- waste sensors, calendars, and "pickup tomorrow" binary sensors were keyed on a slug of the service's name, so when Karlstadsenergi renamed a collection service (for example "Glas/Metall" -> "Glas- och metallförpackningar") the old entity went `unavailable` and a new one appeared, leaving dashboards and automations pointing at the dead entity. Entities are now keyed on the stable service id, so a rename simply updates the entity's name. Existing installations are migrated automatically on update -- entities keep their `entity_id` and history. (A service renamed *before* this update leaves one stale `unavailable` entity per waste line that can be removed manually; see Known limitations in the README.)
+- **Waste entities no longer break when the portal renames a service** -- waste sensors, calendars, and "pickup tomorrow" binary sensors were keyed on a slug of the service's name, so when Alingsasenergi renamed a collection service (for example "Glas/Metall" -> "Glas- och metallförpackningar") the old entity went `unavailable` and a new one appeared, leaving dashboards and automations pointing at the dead entity. Entities are now keyed on the stable service id, so a rename simply updates the entity's name. Existing installations are migrated automatically on update -- entities keep their `entity_id` and history. (A service renamed *before* this update leaves one stale `unavailable` entity per waste line that can be removed manually; see Known limitations in the README.)
 
 ### Changed
 - **Release build reports the correct version** -- the device `sw_version` (from `const.VERSION`) is now set from the release tag alongside the manifest version, so a released build no longer reports a stale version number.
@@ -79,7 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.1] - 2026-05-30
 
 ### Changed
-- **Now available in HACS default** -- search "Karlstadsenergi" directly in HACS; the custom-repository step is no longer required.
+- **Now available in HACS default** -- search "Alingsasenergi" directly in HACS; the custom-repository step is no longer required.
 
 ### Removed
 - **Duplicate brand assets at package root** -- icon/logo PNGs (light + dark, `@1x` + `@2x`) removed from the package root; `brand/` is the supported location since HA 2026.3 (~290 KB smaller install footprint).
@@ -88,7 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-04-12
 
 ### Added
-- **District heating (fjärrvärme) support** -- consumption, price, cost breakdown, flow, and temperature difference sensors for accounts with district heating. Separate HA device ("Karlstadsenergi Fjärrvärme"). Long-term statistics import for DH consumption and fees. Based on @bazuz's contribution (#7).
+- **District heating (fjärrvärme) support** -- consumption, price, cost breakdown, flow, and temperature difference sensors for accounts with district heating. Separate HA device ("Alingsasenergi Fjärrvärme"). Long-term statistics import for DH consumption and fees. Based on @bazuz's contribution (#7).
 - **District heating flow sensor** (m³) -- cumulative water flow volume (*unverified: depends on API support for `Loadoptions: ["Flow"]`*)
 - **District heating temperature difference sensor** (°C) -- supply/return dT (*unverified: depends on API support for `Loadoptions: ["DT"]`*)
 - **Account utility type logging** -- available utilities (E = electricity, F = district heating) logged at info level on each DH coordinator update
@@ -121,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Monthly cost statistics import** -- fee data is imported into HA long-term statistics (one statistic per fee type), enabling cost tracking in the Energy Dashboard and history graphs
 - **Configurable history depth** -- new options flow setting (1--10 years, default 2) controls how far back hourly consumption and monthly cost data is imported into long-term statistics
 - **Electricity price sensor** -- effective energy price (SEK/kWh) derived from fee breakdown
-- **Spot price sensor** -- current Nord Pool SE3 spot price from Evado public API (15-min intervals)
+- **Spot price sensor** -- current Nord Pool SE3 spot price from fore.energy public API (15-min intervals)
 - **Contract sensors** -- one per contract (Elnät, Elhandel, Renhållning) showing contract type, dates, and net area
 - Calendar entities for waste collection
 - Binary sensors for "pickup tomorrow" per waste type
@@ -134,7 +134,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test fixtures based on real API response structures
 
 ### Changed
-- **Consumption sensor is now informational** -- removed `state_class: total_increasing` from the consumption entity sensor. The portal API provides delayed historical data, not real-time metering. For the Energy Dashboard, use the external statistic `karlstadsenergi:electricity_consumption_{id}` which has correct hourly timestamps.
+- **Consumption sensor is now informational** -- removed `state_class: total_increasing` from the consumption entity sensor. The portal API provides delayed historical data, not real-time metering. For the Energy Dashboard, use the external statistic `alingsasenergi:electricity_consumption_{id}` which has correct hourly timestamps.
 - **Cost sensors rely on external statistics only** -- cost sensors have no `state_class`; monthly fee values are non-cumulative and would produce incorrect recorder-derived statistics. History is provided entirely by the external statistics import.
 - **Widened API date range** -- consumption and fee API requests now use the customer's `ContractsStartDate` (capped by the history depth setting) instead of the portal's default ~2 month window
 - Spot price coordinator is now per-entry (no longer shared via hass.data)
@@ -187,19 +187,19 @@ First working release.
 - Swedish and English translations
 
 ### Technical notes
-- Reverse-engineered API from Karlstadsenergi's customer portal (Evado MFR platform)
+- Reverse-engineered API from Alingsasenergi's customer portal (CGI Utility Application platform)
 - Cookie-based ASP.NET session authentication
 - Two DataUpdateCoordinators (waste: 6h, consumption: 1h intervals)
 - HACS compatible (custom repository)
 
-[Unreleased]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.4.2...v0.5.0
-[0.4.2]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.3.1...v0.4.0
-[0.3.1]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.2.1...v0.3.0
-[0.2.1]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/krissen/karlstadsenergi-homeassistant/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/krissen/karlstadsenergi-homeassistant/releases/tag/v0.1.0
+[Unreleased]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.4.2...v0.5.0
+[0.4.2]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/AlexNaga/ha-alingsasenergi/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/AlexNaga/ha-alingsasenergi/releases/tag/v0.1.0

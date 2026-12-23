@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for Karlstadsenergi integration tests."""
+"""Shared pytest fixtures for Alingsasenergi integration tests."""
 
 from __future__ import annotations
 
@@ -23,64 +23,51 @@ def load_fixture(name: str) -> Any:
 
 
 def _make_spotprice_entry(
-    start_utc: str,
-    price: float,
-    region: str = "SE3",
+    date_utc: str,
+    value: float,
+    is_preliminary: bool = False,
 ) -> dict[str, Any]:
-    """Build one item in the Evado spotprices list."""
+    """Build one item in the fore.energy spot prices list."""
     return {
-        "Spotprice": {
-            "region": region,
-            "start_time": start_utc,
-            "end_time": "",
-            "price": price,
-            "modified": "",
-        }
+        "date": date_utc,
+        "value": value,
+        "isPreliminary": is_preliminary,
     }
 
 
 @pytest.fixture
-def spot_price_response_normal() -> dict[str, Any]:
-    """A realistic Evado response with four 15-min price buckets."""
-    return {
-        "timezone": "Europe/Stockholm",
-        "spotprices": [
-            _make_spotprice_entry("2026-03-28T10:00:00+0000", 100.0),
-            _make_spotprice_entry("2026-03-28T10:15:00+0000", 110.0),
-            _make_spotprice_entry("2026-03-28T10:30:00+0000", 120.0),
-            _make_spotprice_entry("2026-03-28T10:45:00+0000", 130.0),
-        ],
-    }
+def spot_price_response_normal() -> list[dict[str, Any]]:
+    """A realistic fore.energy response with four hourly price buckets."""
+    return [
+        _make_spotprice_entry("2026-03-28T10:00:00", 1.0),
+        _make_spotprice_entry("2026-03-28T11:00:00", 1.1),
+        _make_spotprice_entry("2026-03-28T12:00:00", 1.2),
+        _make_spotprice_entry("2026-03-28T13:00:00", 1.3),
+    ]
 
 
 @pytest.fixture
-def spot_price_response_empty() -> dict[str, Any]:
-    """Evado response with no spotprices list."""
-    return {"timezone": "Europe/Stockholm", "spotprices": []}
+def spot_price_response_empty() -> list[dict[str, Any]]:
+    """fore.energy response with no price entries."""
+    return []
 
 
 @pytest.fixture
-def spot_price_response_day_boundary() -> dict[str, Any]:
-    """Prices straddling midnight UTC (23:45 and 00:00 the next day)."""
-    return {
-        "timezone": "Europe/Stockholm",
-        "spotprices": [
-            _make_spotprice_entry("2026-03-28T23:45:00+0000", 50.0),
-            _make_spotprice_entry("2026-03-29T00:00:00+0000", 60.0),
-        ],
-    }
+def spot_price_response_day_boundary() -> list[dict[str, Any]]:
+    """Prices straddling midnight UTC (23:00 and 00:00 the next day)."""
+    return [
+        _make_spotprice_entry("2026-03-28T23:00:00", 0.50),
+        _make_spotprice_entry("2026-03-29T00:00:00", 0.60),
+    ]
 
 
 @pytest.fixture
-def spot_price_response_stale() -> dict[str, Any]:
+def spot_price_response_stale() -> list[dict[str, Any]]:
     """All prices are from the past -- none match 'now'."""
-    return {
-        "timezone": "Europe/Stockholm",
-        "spotprices": [
-            _make_spotprice_entry("2020-01-01T00:00:00+0000", 80.0),
-            _make_spotprice_entry("2020-01-01T00:15:00+0000", 85.0),
-        ],
-    }
+    return [
+        _make_spotprice_entry("2020-01-01T00:00:00", 0.80),
+        _make_spotprice_entry("2020-01-01T01:00:00", 0.85),
+    ]
 
 
 # ---------------------------------------------------------------------------

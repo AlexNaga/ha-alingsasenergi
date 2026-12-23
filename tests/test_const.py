@@ -10,7 +10,7 @@ import datetime
 
 import pytest
 
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     WASTE_TYPE_SLUG,
     pickup_date_for_service,
     pickup_date_for_type,

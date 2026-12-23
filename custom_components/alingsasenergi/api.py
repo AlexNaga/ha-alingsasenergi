@@ -1,4 +1,4 @@
-"""API client for Karlstadsenergi customer portal."""
+"""API client for Alingsasenergi customer portal."""
 
 from __future__ import annotations
 
@@ -86,15 +86,15 @@ _FEE_NAME_KEYWORDS: tuple[tuple[str, str], ...] = (
 )
 
 
-class KarlstadsenergiApiError(Exception):
-    """Base exception for Karlstadsenergi API errors."""
+class AlingsasenergiApiError(Exception):
+    """Base exception for Alingsasenergi API errors."""
 
 
-class KarlstadsenergiAuthError(KarlstadsenergiApiError):
+class AlingsasenergiAuthError(AlingsasenergiApiError):
     """Authentication failed."""
 
 
-class KarlstadsenergiAccountLockedError(KarlstadsenergiAuthError):
+class AlingsasenergiAccountLockedError(AlingsasenergiAuthError):
     """The portal reports the account is locked (LoginResultStatus 7).
 
     Distinct from a wrong-credentials failure: the credentials may be correct,
@@ -102,11 +102,11 @@ class KarlstadsenergiAccountLockedError(KarlstadsenergiAuthError):
     """
 
 
-class KarlstadsenergiConnectionError(KarlstadsenergiApiError):
+class AlingsasenergiConnectionError(AlingsasenergiApiError):
     """Connection error."""
 
 
-class BankIdPendingError(KarlstadsenergiApiError):
+class BankIdPendingError(AlingsasenergiApiError):
     """BankID authentication is pending user action."""
 
 
@@ -219,13 +219,13 @@ def _merge_series_with_same_id(series_list: list[Any]) -> list[Any]:
     return merged
 
 
-class KarlstadsenergiApi:
-    """API client for Karlstadsenergi customer portal.
+class AlingsasenergiApi:
+    """API client for Alingsås Energi customer portal.
 
-    # This integration uses its own aiohttp.ClientSession rather than
-    # async_get_clientsession(hass) because it needs a dedicated CookieJar
-    # for session-based authentication (ASP.NET_SessionId + .PORTALAUTH).
-    # HA's shared session does not support per-integration cookie state.
+    This integration uses its own aiohttp.ClientSession rather than
+    async_get_clientsession(hass) because it needs a dedicated CookieJar
+    for session-based authentication (ASP.NET_SessionId + .PORTALAUTH).
+    HA's shared session does not support per-integration cookie state.
     """
 
     def __init__(
@@ -304,9 +304,9 @@ class KarlstadsenergiApi:
                     **kwargs,
                 )
         except TimeoutError as err:
-            raise KarlstadsenergiConnectionError("Timeout connecting to Karlstadsenergi") from err
+            raise AlingsasenergiConnectionError("Timeout connecting to Alingsås Energi") from err
         except aiohttp.ClientError as err:
-            raise KarlstadsenergiConnectionError(f"Connection error: {type(err).__name__}") from err
+            raise AlingsasenergiConnectionError(f"Connection error: {type(err).__name__}") from err
 
     # ── Password authentication ──────────────────────────────
 
@@ -339,10 +339,10 @@ class KarlstadsenergiApi:
             self._authenticated = False
             status_name = LOGIN_RESULT_STATUS.get(login_status, "Unknown")
             if login_status == LOGIN_STATUS_LOCKED_ACCOUNT:
-                raise KarlstadsenergiAccountLockedError(
+                raise AlingsasenergiAccountLockedError(
                     f"Account locked (LoginResultStatus={login_status})"
                 )
-            raise KarlstadsenergiAuthError(
+            raise AlingsasenergiAuthError(
                 f"Authentication failed: Result={status}, "
                 f"LoginResultStatus={login_status} ({status_name})"
             )
@@ -398,7 +398,7 @@ class KarlstadsenergiApi:
             fault = data.get("GrpFault") or {}
             fault_code = fault.get("faultStatusField", "unknown")
             # Only log the fault code, not the full dict (may contain PII)
-            raise KarlstadsenergiAuthError(f"BankID error: code={fault_code}")
+            raise AlingsasenergiAuthError(f"BankID error: code={fault_code}")
 
         return {"status": status, "data": data}
 
@@ -424,7 +424,7 @@ class KarlstadsenergiApi:
         - FullName, CustomerCode, CustomerId, SubUserId (optional)
 
         Note: The upstream API requires personnummer in the URL path.
-        This is a design decision in the Karlstadsenergi portal, not ours.
+        This is a design decision in the Alingsasenergi portal, not ours.
         All requests use HTTPS so the path is encrypted in transit.
         """
         # Get main customers
@@ -539,7 +539,7 @@ class KarlstadsenergiApi:
                 headers={"X-Requested-With": "XMLHttpRequest"},
             ) as start_resp:
                 if start_resp.status in (301, 302, 401, 403):
-                    raise KarlstadsenergiAuthError(
+                    raise AlingsasenergiAuthError(
                         f"Session initialization failed (status {start_resp.status})"
                     )
 
@@ -547,15 +547,15 @@ class KarlstadsenergiApi:
             _LOGGER.debug("BankID authentication successful")
             return True
 
-        raise KarlstadsenergiAuthError(f"BankID login failed: {result.get('Value', 'unknown')}")
+        raise AlingsasenergiAuthError(f"BankID login failed: {result.get('Value', 'unknown')}")
 
     async def bankid_authenticate(self) -> bool:
         """Full BankID flow (non-interactive, for re-auth).
 
         Cannot be used for initial setup -- requires interactive QR scan.
-        Raises KarlstadsenergiAuthError always for BankID.
+        Raises AlingsasenergiAuthError always for BankID.
         """
-        raise KarlstadsenergiAuthError(
+        raise AlingsasenergiAuthError(
             "BankID requires interactive authentication (QR scan). "
             "Session cookies must be restored instead."
         )
@@ -600,13 +600,13 @@ class KarlstadsenergiApi:
                             f" Location={location}" if location else "",
                         )
                         if resp.status in (301, 302, 401, 403):
-                            raise KarlstadsenergiAuthError(
+                            raise AlingsasenergiAuthError(
                                 f"Session expired visiting {page} (status {resp.status})"
                             )
             except TimeoutError as err:
-                raise KarlstadsenergiConnectionError(f"Timeout visiting {page}") from err
+                raise AlingsasenergiConnectionError(f"Timeout visiting {page}") from err
             except aiohttp.ClientError as err:
-                raise KarlstadsenergiConnectionError(
+                raise AlingsasenergiConnectionError(
                     f"Connection error visiting {page}: {err}"
                 ) from err
 
@@ -643,14 +643,14 @@ class KarlstadsenergiApi:
                     self._authenticated = False
                     await self.authenticate()
                     return await self._request(url, json_data, retry_auth=False)
-                raise KarlstadsenergiAuthError(f"Session expired (status {resp.status})")
+                raise AlingsasenergiAuthError(f"Session expired (status {resp.status})")
 
             if resp.status != 200:
-                raise KarlstadsenergiApiError(f"API returned status {resp.status}")
+                raise AlingsasenergiApiError(f"API returned status {resp.status}")
 
             content_type = resp.headers.get("Content-Type", "")
             if "json" not in content_type:
-                raise KarlstadsenergiAuthError(
+                raise AlingsasenergiAuthError(
                     f"Expected JSON, got {content_type} (likely session expired)"
                 )
 
@@ -695,7 +695,7 @@ class KarlstadsenergiApi:
         try:
             await self._visit_pages(session, pages)
             result = await self._request(URL_FLEX_SERVICES, retry_auth=False)
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()
@@ -742,7 +742,7 @@ class KarlstadsenergiApi:
         try:
             await self._visit_pages(session, pages)
             result = await self._request(url, retry_auth=False)
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()
@@ -791,7 +791,7 @@ class KarlstadsenergiApi:
         url = f"{BASE_URL}/Consumption/Consumption.aspx/GetConsumption"
         try:
             result = await self._request(url, {"data": json.dumps(model)}, retry_auth=False)
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()
@@ -821,7 +821,7 @@ class KarlstadsenergiApi:
                 {"usePlaces": site_ids},
                 retry_auth=False,
             )
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()
@@ -857,7 +857,7 @@ class KarlstadsenergiApi:
         url = f"{BASE_URL}/Consumption/Consumption.aspx/GetConsumption"
         try:
             result = await self._request(url, {"data": json.dumps(model)}, retry_auth=False)
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()
@@ -884,7 +884,7 @@ class KarlstadsenergiApi:
                 {"data": json.dumps(consumption_model)},
                 retry_auth=False,
             )
-        except KarlstadsenergiAuthError:
+        except AlingsasenergiAuthError:
             self._authenticated = False
             await self.authenticate()
             session = await self._ensure_session()

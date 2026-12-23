@@ -14,15 +14,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.karlstadsenergi import (
-    KarlstadsenergiConsumptionCoordinator,
-    KarlstadsenergiDistrictHeatingCoordinator,
+from custom_components.alingsasenergi import (
+    AlingsasenergiConsumptionCoordinator,
+    AlingsasenergiDistrictHeatingCoordinator,
 )
-from custom_components.karlstadsenergi.api import (
-    KarlstadsenergiApiError,
-    KarlstadsenergiAuthError,
+from custom_components.alingsasenergi.api import (
+    AlingsasenergiApiError,
+    AlingsasenergiAuthError,
 )
-from custom_components.karlstadsenergi.entity import KarlstadsenergiEntity
+from custom_components.alingsasenergi.entity import AlingsasenergiEntity
 
 from .test_integration import _make_api
 
@@ -50,7 +50,7 @@ _ELECTRICITY_FETCHERS = {
 }
 
 
-def _coordinator(customer_id: str = "") -> tuple[KarlstadsenergiConsumptionCoordinator, MagicMock]:
+def _coordinator(customer_id: str = "") -> tuple[AlingsasenergiConsumptionCoordinator, MagicMock]:
     hass = MagicMock()
     hass.loop = MagicMock()
     hass.config_entries = MagicMock()
@@ -61,7 +61,7 @@ def _coordinator(customer_id: str = "") -> tuple[KarlstadsenergiConsumptionCoord
     api.async_get_hourly_consumption = AsyncMock(return_value=HOURLY)
     api.async_get_fee_consumption = AsyncMock(return_value=FEES)
     api.async_get_monthly_consumption = AsyncMock(return_value=MONTHLY)
-    coord = KarlstadsenergiConsumptionCoordinator(hass, api, 1, entry, customer_id=customer_id)
+    coord = AlingsasenergiConsumptionCoordinator(hass, api, 1, entry, customer_id=customer_id)
     return coord, api
 
 
@@ -86,7 +86,7 @@ async def test_failed_or_empty_part_keeps_last_good(
         coord.data = {"consumption": {}, **_good(), "stale_parts": []}
     fetcher = getattr(api, _ELECTRICITY_FETCHERS[part])
     if outcome == "error":
-        fetcher.side_effect = KarlstadsenergiApiError("API returned status 500")
+        fetcher.side_effect = AlingsasenergiApiError("API returned status 500")
     else:
         fetcher.return_value = _EMPTY_RESPONSES[outcome]
 
@@ -120,7 +120,7 @@ async def test_auth_error_in_a_part_still_fails_the_update() -> None:
     from homeassistant.exceptions import ConfigEntryAuthFailed
 
     coord, api = _coordinator()
-    api.async_get_fee_consumption.side_effect = KarlstadsenergiAuthError("expired")
+    api.async_get_fee_consumption.side_effect = AlingsasenergiAuthError("expired")
 
     with pytest.raises(ConfigEntryAuthFailed):
         await coord._async_update_data()
@@ -137,11 +137,11 @@ def _records(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
 
 @pytest.mark.asyncio
 async def test_warns_once_per_outage_and_logs_recovery(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.karlstadsenergi")
+    caplog.set_level(logging.DEBUG, logger="custom_components.alingsasenergi")
     coord, api = _coordinator(customer_id="c1")
     coord._async_import_consumption_statistics = AsyncMock()
     coord._async_import_fee_statistics = AsyncMock()
-    api.async_get_hourly_consumption.side_effect = KarlstadsenergiApiError(
+    api.async_get_hourly_consumption.side_effect = AlingsasenergiApiError(
         "API returned status 500"
     )
 
@@ -163,14 +163,14 @@ async def test_warns_once_per_outage_and_logs_recovery(caplog: pytest.LogCapture
 
     # A new outage warns again.
     caplog.clear()
-    api.async_get_hourly_consumption.side_effect = KarlstadsenergiApiError("boom")
+    api.async_get_hourly_consumption.side_effect = AlingsasenergiApiError("boom")
     await coord._async_update_data()
     assert len(_records(caplog, logging.WARNING)) == 1
 
 
 @pytest.mark.asyncio
 async def test_empty_response_does_not_warn(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.karlstadsenergi")
+    caplog.set_level(logging.DEBUG, logger="custom_components.alingsasenergi")
     coord, api = _coordinator(customer_id="c1")
     coord._async_import_fee_statistics = AsyncMock()
     # An account without hourly metering gets an empty response every time.
@@ -189,7 +189,7 @@ async def test_empty_answer_while_showing_last_data_is_an_outage(
     caplog: pytest.LogCaptureFixture, empty: str
 ) -> None:
     """HTTP 200 with no data, while the last good data is shown, is logged once."""
-    caplog.set_level(logging.DEBUG, logger="custom_components.karlstadsenergi")
+    caplog.set_level(logging.DEBUG, logger="custom_components.alingsasenergi")
     coord, api = _coordinator(customer_id="c1")
     coord._async_import_consumption_statistics = AsyncMock()
     coord._async_import_fee_statistics = AsyncMock()
@@ -216,10 +216,10 @@ async def test_empty_answer_while_showing_last_data_is_an_outage(
 
 @pytest.mark.asyncio
 async def test_error_without_earlier_data_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.karlstadsenergi")
+    caplog.set_level(logging.DEBUG, logger="custom_components.alingsasenergi")
     coord, api = _coordinator(customer_id="c1")
     coord._async_import_consumption_statistics = AsyncMock()
-    api.async_get_fee_consumption.side_effect = KarlstadsenergiApiError("API returned status 500")
+    api.async_get_fee_consumption.side_effect = AlingsasenergiApiError("API returned status 500")
 
     await coord._async_update_data()
 
@@ -239,8 +239,8 @@ async def test_retained_data_is_not_imported_and_does_not_finish_backfill() -> N
     coord, api = _coordinator(customer_id="c1")
     # Seeded from the on-disk cache after a restart.
     coord.data = {"consumption": {}, **_good(), "stale_parts": []}
-    api.async_get_hourly_consumption.side_effect = KarlstadsenergiApiError("500")
-    api.async_get_fee_consumption.side_effect = KarlstadsenergiApiError("500")
+    api.async_get_hourly_consumption.side_effect = AlingsasenergiApiError("500")
+    api.async_get_fee_consumption.side_effect = AlingsasenergiApiError("500")
 
     with (
         patch.object(coord, "_async_import_consumption_statistics", AsyncMock()) as hourly_import,
@@ -318,14 +318,14 @@ async def test_district_heating_part_keeps_last_good(part: str) -> None:
     async def _with_model(model: dict) -> dict:
         option = (model.get("Loadoptions") or [None])[0]
         if part in ("flow", "dt") and option == load_option:
-            raise KarlstadsenergiApiError("500")
+            raise AlingsasenergiApiError("500")
         return {"Flow": good["flow"], "DT": good["dt"]}.get(option, _chart("daily"))
 
     api.async_get_consumption_with_model = AsyncMock(side_effect=_with_model)
     if part not in ("flow", "dt"):
-        getattr(api, fetcher_name).side_effect = KarlstadsenergiApiError("500")
+        getattr(api, fetcher_name).side_effect = AlingsasenergiApiError("500")
 
-    coord = KarlstadsenergiDistrictHeatingCoordinator(
+    coord = AlingsasenergiDistrictHeatingCoordinator(
         hass, api, 1, entry, electricity_coordinator=None
     )
     coord.data = {"available": True, "consumption": {}, **good, "stale_parts": []}
@@ -341,7 +341,7 @@ async def test_district_heating_part_keeps_last_good(part: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-class _Entity(KarlstadsenergiEntity):
+class _Entity(AlingsasenergiEntity):
     def __init__(self, coordinator: MagicMock, parts: tuple[str, ...]) -> None:
         self.coordinator = coordinator
         self._data_parts = parts

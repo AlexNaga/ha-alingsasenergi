@@ -1,10 +1,10 @@
 # Dashboard examples
 
-Examples for displaying waste collection data on your Home Assistant dashboard. All examples use the entity IDs created by the Karlstadsenergi integration.
+Examples for displaying waste collection data on your Home Assistant dashboard. All examples use the entity IDs created by the Alingsasenergi integration.
 
-> **Note:** Entity IDs in the examples below are illustrative. Your actual entity IDs depend on your address and installation. Replace them with the IDs shown in **Settings -> Devices & Services -> Karlstadsenergi** before using these examples.
+> **Note:** Entity IDs in the examples below are illustrative. Your actual entity IDs depend on your address and installation. Replace them with the IDs shown in **Settings -> Devices & Services -> Alingsasenergi** before using these examples.
 
-> **Tip:** The examples below use Swedish labels to match the waste type names from Karlstads Energi. Change them to whatever language you prefer.
+> **Tip:** The examples below use Swedish labels to match the waste type names from Alingsås Energi. Change them to whatever language you prefer.
 
 ---
 
@@ -41,19 +41,19 @@ square: false
 cards:
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_food_and_residual_waste
+    entity: sensor.alingsasenergi_food_and_residual_waste
     primary: Mat- och restavfall
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon ({{ states('sensor.karlstadsenergi_food_and_residual_waste') }})
+      {% elif d == 1 %}Imorgon ({{ states('sensor.alingsasenergi_food_and_residual_waste') }})
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.karlstadsenergi_food_and_residual_waste') }})
+      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.alingsasenergi_food_and_residual_waste') }})
       {% else %}Okänt datum{% endif %}
     icon: mdi:trash-can
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled
       {% elif d < 0 %}disabled
@@ -63,19 +63,19 @@ cards:
       {% else %}green{% endif %}
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_glass_metal
+    entity: sensor.alingsasenergi_glass_metal
     primary: Glas/Metall
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon ({{ states('sensor.karlstadsenergi_glass_metal') }})
+      {% elif d == 1 %}Imorgon ({{ states('sensor.alingsasenergi_glass_metal') }})
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.karlstadsenergi_glass_metal') }})
+      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.alingsasenergi_glass_metal') }})
       {% else %}Okänt datum{% endif %}
     icon: mdi:recycle
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled
       {% elif d < 0 %}disabled
@@ -85,19 +85,19 @@ cards:
       {% else %}green{% endif %}
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_plastic_paper_packaging
+    entity: sensor.alingsasenergi_plastic_paper_packaging
     primary: Plast- och pappersförpackningar
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon ({{ states('sensor.karlstadsenergi_plastic_paper_packaging') }})
+      {% elif d == 1 %}Imorgon ({{ states('sensor.alingsasenergi_plastic_paper_packaging') }})
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.karlstadsenergi_plastic_paper_packaging') }})
+      {% elif d is not none %}Om {{ d }} dagar ({{ states('sensor.alingsasenergi_plastic_paper_packaging') }})
       {% else %}Okänt datum{% endif %}
     icon: mdi:package-variant
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled
       {% elif d < 0 %}disabled
@@ -118,24 +118,24 @@ square: false
 cards:
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_food_and_residual_waste
+    entity: sensor.alingsasenergi_food_and_residual_waste
     primary: Mat- och restavfall
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon · {{ states('sensor.karlstadsenergi_food_and_residual_waste') }}
+      {% elif d == 1 %}Imorgon · {{ states('sensor.alingsasenergi_food_and_residual_waste') }}
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.karlstadsenergi_food_and_residual_waste') }}
+      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.alingsasenergi_food_and_residual_waste') }}
       {% else %}Okänt datum{% endif %}
     icon: mdi:trash-can
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
     card_mod:
       style: >
-        {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+        {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
         {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
         ha-card {
           {% if d is none %}background: rgba(128,128,128,0.08);
@@ -148,24 +148,24 @@ cards:
         }
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_glass_metal
+    entity: sensor.alingsasenergi_glass_metal
     primary: Glas/Metall
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon · {{ states('sensor.karlstadsenergi_glass_metal') }}
+      {% elif d == 1 %}Imorgon · {{ states('sensor.alingsasenergi_glass_metal') }}
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.karlstadsenergi_glass_metal') }}
+      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.alingsasenergi_glass_metal') }}
       {% else %}Okänt datum{% endif %}
     icon: mdi:recycle
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
     card_mod:
       style: >
-        {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+        {% set p = states('sensor.alingsasenergi_glass_metal') %}
         {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
         ha-card {
           {% if d is none %}background: rgba(128,128,128,0.08);
@@ -178,24 +178,24 @@ cards:
         }
 
   - type: custom:mushroom-template-card
-    entity: sensor.karlstadsenergi_plastic_paper_packaging
+    entity: sensor.alingsasenergi_plastic_paper_packaging
     primary: Plast- och pappersförpackningar
     secondary: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Hämtas IDAG
-      {% elif d == 1 %}Imorgon · {{ states('sensor.karlstadsenergi_plastic_paper_packaging') }}
+      {% elif d == 1 %}Imorgon · {{ states('sensor.alingsasenergi_plastic_paper_packaging') }}
       {% elif d is not none and d < 0 %}Inväntar uppdatering · {{ p }}
-      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.karlstadsenergi_plastic_paper_packaging') }}
+      {% elif d is not none %}Om {{ d }} dagar · {{ states('sensor.alingsasenergi_plastic_paper_packaging') }}
       {% else %}Okänt datum{% endif %}
     icon: mdi:package-variant
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
     card_mod:
       style: >
-        {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+        {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
         {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
         ha-card {
           {% if d is none %}background: rgba(128,128,128,0.08);
@@ -221,38 +221,38 @@ type: custom:mushroom-chips-card
 chips:
 
   - type: template
-    entity: sensor.karlstadsenergi_food_and_residual_waste
+    entity: sensor.alingsasenergi_food_and_residual_waste
     icon: mdi:trash-can
     content: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Idag!{% elif d == 1 %}Imorgon{% elif d is not none and d < 0 %}gammalt{% elif d is not none %}{{ d }}d{% else %}-{% endif %}
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_food_and_residual_waste') %}
+      {% set p = states('sensor.alingsasenergi_food_and_residual_waste') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
 
   - type: template
-    entity: sensor.karlstadsenergi_glass_metal
+    entity: sensor.alingsasenergi_glass_metal
     icon: mdi:recycle
     content: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Idag!{% elif d == 1 %}Imorgon{% elif d is not none and d < 0 %}gammalt{% elif d is not none %}{{ d }}d{% else %}-{% endif %}
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_glass_metal') %}
+      {% set p = states('sensor.alingsasenergi_glass_metal') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
 
   - type: template
-    entity: sensor.karlstadsenergi_plastic_paper_packaging
+    entity: sensor.alingsasenergi_plastic_paper_packaging
     icon: mdi:package-variant
     content: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d == 0 %}Idag!{% elif d == 1 %}Imorgon{% elif d is not none and d < 0 %}gammalt{% elif d is not none %}{{ d }}d{% else %}-{% endif %}
     icon_color: >-
-      {% set p = states('sensor.karlstadsenergi_plastic_paper_packaging') %}
+      {% set p = states('sensor.alingsasenergi_plastic_paper_packaging') %}
       {% set d = (as_datetime(p).date() - now().date()).days if p not in ['unknown', 'unavailable'] else none %}
       {% if d is none %}disabled{% elif d < 0 %}disabled{% elif d == 0 %}red{% elif d == 1 %}orange{% elif d <= 6 %}yellow{% else %}green{% endif %}
 ```
@@ -272,7 +272,7 @@ square: false
 cards:
 
   - type: custom:button-card
-    entity: sensor.karlstadsenergi_food_and_residual_waste
+    entity: sensor.alingsasenergi_food_and_residual_waste
     triggers_update: sensor.time
     name: Mat- och restavfall
     icon: mdi:trash-can
@@ -327,7 +327,7 @@ cards:
         - opacity: '0.75'
 
   - type: custom:button-card
-    entity: sensor.karlstadsenergi_glass_metal
+    entity: sensor.alingsasenergi_glass_metal
     triggers_update: sensor.time
     name: Glas/Metall
     icon: mdi:recycle
@@ -382,7 +382,7 @@ cards:
         - opacity: '0.75'
 
   - type: custom:button-card
-    entity: sensor.karlstadsenergi_plastic_paper_packaging
+    entity: sensor.alingsasenergi_plastic_paper_packaging
     triggers_update: sensor.time
     name: Plast/Papper
     icon: mdi:package-variant
@@ -452,9 +452,9 @@ Shows all waste calendars in HA's native calendar view.
 ```yaml
 type: calendar
 entities:
-  - calendar.karlstadsenergi_food_and_residual_waste_calendar
-  - calendar.karlstadsenergi_glass_metal_calendar
-  - calendar.karlstadsenergi_plastic_paper_packaging_calendar
+  - calendar.alingsasenergi_food_and_residual_waste_calendar
+  - calendar.alingsasenergi_glass_metal_calendar
+  - calendar.alingsasenergi_plastic_paper_packaging_calendar
 initial_view: listWeek
 ```
 
@@ -468,41 +468,41 @@ Pickup dates always visible; alert rows appear only when a pickup is tomorrow.
 type: entities
 title: Sophämtning
 entities:
-  - entity: sensor.karlstadsenergi_food_and_residual_waste
+  - entity: sensor.alingsasenergi_food_and_residual_waste
     name: Mat- och restavfall
     icon: mdi:trash-can
-  - entity: sensor.karlstadsenergi_glass_metal
+  - entity: sensor.alingsasenergi_glass_metal
     name: Glas/Metall
     icon: mdi:recycle
-  - entity: sensor.karlstadsenergi_plastic_paper_packaging
+  - entity: sensor.alingsasenergi_plastic_paper_packaging
     name: Plast/Papper
     icon: mdi:package-variant
   - type: divider
   - type: conditional
     conditions:
       - condition: state
-        entity: binary_sensor.karlstadsenergi_food_and_residual_waste_pickup_tomorrow
+        entity: binary_sensor.alingsasenergi_food_and_residual_waste_pickup_tomorrow
         state: "on"
     row:
-      entity: binary_sensor.karlstadsenergi_food_and_residual_waste_pickup_tomorrow
+      entity: binary_sensor.alingsasenergi_food_and_residual_waste_pickup_tomorrow
       name: Mat- och restavfall hämtas imorgon
       icon: mdi:alert
   - type: conditional
     conditions:
       - condition: state
-        entity: binary_sensor.karlstadsenergi_glass_metal_pickup_tomorrow
+        entity: binary_sensor.alingsasenergi_glass_metal_pickup_tomorrow
         state: "on"
     row:
-      entity: binary_sensor.karlstadsenergi_glass_metal_pickup_tomorrow
+      entity: binary_sensor.alingsasenergi_glass_metal_pickup_tomorrow
       name: Glas/Metall hämtas imorgon
       icon: mdi:alert
   - type: conditional
     conditions:
       - condition: state
-        entity: binary_sensor.karlstadsenergi_plastic_paper_packaging_pickup_tomorrow
+        entity: binary_sensor.alingsasenergi_plastic_paper_packaging_pickup_tomorrow
         state: "on"
     row:
-      entity: binary_sensor.karlstadsenergi_plastic_paper_packaging_pickup_tomorrow
+      entity: binary_sensor.alingsasenergi_plastic_paper_packaging_pickup_tomorrow
       name: Plast/Papper hämtas imorgon
       icon: mdi:alert
 ```
@@ -517,13 +517,13 @@ title: Sophämtning
 columns: 3
 show_state: true
 entities:
-  - entity: sensor.karlstadsenergi_food_and_residual_waste
+  - entity: sensor.alingsasenergi_food_and_residual_waste
     name: Mat/Rest
     icon: mdi:trash-can
-  - entity: sensor.karlstadsenergi_glass_metal
+  - entity: sensor.alingsasenergi_glass_metal
     name: Glas/Metall
     icon: mdi:recycle
-  - entity: sensor.karlstadsenergi_plastic_paper_packaging
+  - entity: sensor.alingsasenergi_plastic_paper_packaging
     name: Plast/Papper
     icon: mdi:package-variant
 ```
@@ -534,7 +534,7 @@ entities:
 
 ![Mushroom cards for electricity consumption and price](../images/mushroom-electricity.png)
 
-> **Note:** Entity IDs in the examples below are illustrative. Your actual entity IDs depend on your configuration. Replace them with the IDs shown in **Settings -> Devices & Services -> Karlstadsenergi**.
+> **Note:** Entity IDs in the examples below are illustrative. Your actual entity IDs depend on your configuration. Replace them with the IDs shown in **Settings -> Devices & Services -> Alingsasenergi**.
 
 ### 4a. Consumption card
 
@@ -542,16 +542,16 @@ Shows the latest complete month's consumption with year-over-year comparison. Fa
 
 ```yaml
 - type: custom:mushroom-template-card
-  entity: sensor.karlstadsenergi_electricity_consumption
+  entity: sensor.alingsasenergi_electricity_consumption
   primary: >-
-    {% set e = 'sensor.karlstadsenergi_electricity_consumption' %}
+    {% set e = 'sensor.alingsasenergi_electricity_consumption' %}
     {% set kwh = state_attr(e, 'latest_month_kwh') %}
     {% set ref = state_attr(e, 'same_month_last_year_kwh') or state_attr(e, 'previous_month_kwh') %}
     {% if kwh and ref and ref > 0 %}{% set d = ((kwh - ref) / ref * 100) | round(0) %}{{ state_attr(e, 'latest_month') }}: {{ kwh | round(0) }} kWh ({% if d > 0 %}+{% endif %}{{ d }}%)
     {% elif kwh %}{{ state_attr(e, 'latest_month') }}: {{ kwh | round(0) }} kWh
     {% else %}Elförbrukning{% endif %}
   secondary: >-
-    {% set e = 'sensor.karlstadsenergi_electricity_consumption' %}
+    {% set e = 'sensor.alingsasenergi_electricity_consumption' %}
     {% set ym = state_attr(e, 'same_month_last_year') or state_attr(e, 'previous_month') %}
     {% set ref = state_attr(e, 'same_month_last_year_kwh') or state_attr(e, 'previous_month_kwh') %}
     {% if ym and ref %}jfr {{ ym }}: {{ ref | round(0) }} kWh
@@ -566,15 +566,15 @@ Shows the latest invoiced month's total fee and effective variable price per kWh
 
 ```yaml
 - type: custom:mushroom-template-card
-  entity: sensor.karlstadsenergi_electricity_price
+  entity: sensor.alingsasenergi_electricity_price
   primary: >-
-    {% set total = state_attr('sensor.karlstadsenergi_electricity_price', 'total_fee_sek') %}
-    {% set month = state_attr('sensor.karlstadsenergi_electricity_price', 'fee_month') %}
+    {% set total = state_attr('sensor.alingsasenergi_electricity_price', 'total_fee_sek') %}
+    {% set month = state_attr('sensor.alingsasenergi_electricity_price', 'fee_month') %}
     {% if total and month %}{{ month }}: {{ total | round(0) }} kr
     {% else %}Elpris{% endif %}
   secondary: >-
-    {% set price = state_attr('sensor.karlstadsenergi_electricity_price', 'total_variable_price_sek_kwh') %}
-    {% set kwh = state_attr('sensor.karlstadsenergi_electricity_price', 'consumption_kwh') %}
+    {% set price = state_attr('sensor.alingsasenergi_electricity_price', 'total_variable_price_sek_kwh') %}
+    {% set kwh = state_attr('sensor.alingsasenergi_electricity_price', 'consumption_kwh') %}
     {% if price and kwh %}Totalpris {{ price | round(2) }} kr/kWh · {{ kwh | round(0) }} kWh
     {% else %}—{% endif %}
   icon: mdi:currency-usd
@@ -590,7 +590,7 @@ A built-in `statistics-graph` card showing daily consumption from the external s
   title: Elförbrukning per dag (30 dagar)
   chart_type: bar
   entities:
-    - karlstadsenergi:electricity_consumption_1234567   # use your own customer_id
+    - alingsasenergi:electricity_consumption_1234567   # use your own customer_id
   period: day
   stat_types:
     - change
@@ -598,7 +598,7 @@ A built-in `statistics-graph` card showing daily consumption from the external s
   hide_legend: true
 ```
 
-> **Use `change`, not `state`.** The consumption (and cost) statistics are cumulative *sum* statistics. `change` plots the amount consumed **during** each day -- the real daily total (~20 kWh). `stat_types: [state]` looks plausible but plots each day's **last hourly reading** (~1 kWh), so the whole graph comes out roughly 20x too low. The same applies to a per-day/per-month cost graph built on the `karlstadsenergi:cost_*` statistics.
+> **Use `change`, not `state`.** The consumption (and cost) statistics are cumulative *sum* statistics. `change` plots the amount consumed **during** each day -- the real daily total (~20 kWh). `stat_types: [state]` looks plausible but plots each day's **last hourly reading** (~1 kWh), so the whole graph comes out roughly 20x too low. The same applies to a per-day/per-month cost graph built on the `alingsasenergi:cost_*` statistics.
 
 ---
 

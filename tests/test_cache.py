@@ -19,18 +19,18 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ConfigEntryAuthFailed
 
-from custom_components.karlstadsenergi import (
-    KarlstadsenergiData,
+from custom_components.alingsasenergi import (
+    AlingsasenergiData,
     _DataCache,
     _json_decode,
     _json_encode,
     async_setup_entry,
 )
-from custom_components.karlstadsenergi.api import (
+from custom_components.alingsasenergi.api import (
     AUTH_BANKID,
-    KarlstadsenergiAuthError,
+    AlingsasenergiAuthError,
 )
-from custom_components.karlstadsenergi.const import (
+from custom_components.alingsasenergi.const import (
     CONF_AUTH_METHOD,
     CONF_PERSONNUMMER,
     DOMAIN,
@@ -128,7 +128,7 @@ class TestJsonRoundTrip:
 
 class TestPruneHeavySeries:
     def test_record_drops_only_hourly(self) -> None:
-        with patch("custom_components.karlstadsenergi.Store"):
+        with patch("custom_components.alingsasenergi.Store"):
             cache = _DataCache(MagicMock(), MagicMock(entry_id="x"))
         data = {
             "consumption": {"ConsumptionModel": {"SiteId": "s"}},
@@ -139,11 +139,11 @@ class TestPruneHeavySeries:
             "dt": {"small": [1, 2, 3]},
         }
         cache.record(
-            "karlstadsenergi_consumption",
+            "alingsasenergi_consumption",
             data,
             datetime(2026, 6, 8, tzinfo=UTC),
         )
-        cached = cache._state["karlstadsenergi_consumption"]["data"]
+        cached = cache._state["alingsasenergi_consumption"]["data"]
         # only the large 2-year hourly series is dropped...
         assert "hourly" not in cached
         # ...flow/dt are KEPT (small base-window series that back DH sensor state)...
@@ -162,18 +162,18 @@ class TestPruneHeavySeries:
         Guards against the delayed/off-loop serialization traversing state that
         a later coordinator success is mutating.
         """
-        with patch("custom_components.karlstadsenergi.Store") as MockStore:
+        with patch("custom_components.alingsasenergi.Store") as MockStore:
             store = MockStore.return_value
             cache = _DataCache(MagicMock(), MagicMock(entry_id="x"))
             ts = datetime(2026, 6, 8, tzinfo=UTC)
-            cache.record("karlstadsenergi_waste", {"v": 1}, ts)
+            cache.record("alingsasenergi_waste", {"v": 1}, ts)
             first_func = store.async_delay_save.call_args.args[0]
             # A later record() mutates self._state...
-            cache.record("karlstadsenergi_consumption", {"v": 2}, ts)
+            cache.record("alingsasenergi_consumption", {"v": 2}, ts)
             # ...but the earlier scheduled save still serializes the old snapshot.
             snapshot = first_func()
-            assert "karlstadsenergi_waste" in snapshot
-            assert "karlstadsenergi_consumption" not in snapshot
+            assert "alingsasenergi_waste" in snapshot
+            assert "alingsasenergi_consumption" not in snapshot
 
 
 # ---------------------------------------------------------------------------
@@ -214,10 +214,10 @@ def _make_api_all_auth_fail() -> MagicMock:
     api = MagicMock()
     api.get_session_cookies = MagicMock(return_value={})
     api.set_session_cookies = MagicMock()
-    api.authenticate = AsyncMock(side_effect=KarlstadsenergiAuthError("dead"))
+    api.authenticate = AsyncMock(side_effect=AlingsasenergiAuthError("dead"))
     api.async_close = AsyncMock()
     api.async_heartbeat = AsyncMock()
-    err = KarlstadsenergiAuthError("session expired")
+    err = AlingsasenergiAuthError("session expired")
     for name in (
         "async_get_flex_services",
         "async_get_next_flex_dates",
@@ -276,15 +276,15 @@ async def test_cache_present_survives_dead_session_and_starts_reauth() -> None:
 
     with (
         patch(
-            "custom_components.karlstadsenergi.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.AlingsasenergiApi",
             return_value=api,
         ),
         patch(
-            "custom_components.karlstadsenergi._DataCache",
+            "custom_components.alingsasenergi._DataCache",
             _fake_cache_cls(cached),
         ),
         patch(
-            "custom_components.karlstadsenergi.async_track_time_interval",
+            "custom_components.alingsasenergi.async_track_time_interval",
             return_value=MagicMock(),
         ),
     ):
@@ -292,7 +292,7 @@ async def test_cache_present_survives_dead_session_and_starts_reauth() -> None:
 
     # Setup succeeded (entities load with cached values, not unavailable)...
     assert result is True
-    assert isinstance(entry.runtime_data, KarlstadsenergiData)
+    assert isinstance(entry.runtime_data, AlingsasenergiData)
     # ...the waste coordinator kept its seeded (stale) data...
     assert entry.runtime_data.waste_coordinator.data == WASTE_DATA
     assert entry.runtime_data.waste_coordinator.last_update_success is False
@@ -311,15 +311,15 @@ async def test_no_cache_dead_session_aborts_with_reauth() -> None:
 
     with (
         patch(
-            "custom_components.karlstadsenergi.KarlstadsenergiApi",
+            "custom_components.alingsasenergi.AlingsasenergiApi",
             return_value=api,
         ),
         patch(
-            "custom_components.karlstadsenergi._DataCache",
+            "custom_components.alingsasenergi._DataCache",
             _fake_cache_cls({}),
         ),
         patch(
-            "custom_components.karlstadsenergi.async_track_time_interval",
+            "custom_components.alingsasenergi.async_track_time_interval",
             return_value=MagicMock(),
         ),
         pytest.raises(ConfigEntryAuthFailed),

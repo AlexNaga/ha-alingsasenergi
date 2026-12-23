@@ -1,4 +1,4 @@
-"""Sensor platform for Karlstadsenergi."""
+"""Sensor platform for Alingsasenergi."""
 
 from __future__ import annotations
 
@@ -18,12 +18,12 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from . import (
-    KarlstadsenergiConfigEntry,
-    KarlstadsenergiConsumptionCoordinator,
-    KarlstadsenergiContractCoordinator,
-    KarlstadsenergiDistrictHeatingCoordinator,
-    KarlstadsenergiSpotPriceCoordinator,
-    KarlstadsenergiWasteCoordinator,
+    AlingsasenergiConfigEntry,
+    AlingsasenergiConsumptionCoordinator,
+    AlingsasenergiContractCoordinator,
+    AlingsasenergiDistrictHeatingCoordinator,
+    AlingsasenergiSpotPriceCoordinator,
+    AlingsasenergiWasteCoordinator,
     _UtilityConsumptionCoordinator,
 )
 from .const import (
@@ -43,7 +43,7 @@ from .const import (
     pickup_date_for_type,
     slug_for_waste_type,
 )
-from .entity import KarlstadsenergiEntity
+from .entity import AlingsasenergiEntity
 
 # ── Helpers ─────────────────────────────────────────────────────
 
@@ -53,11 +53,11 @@ def _utility_device_info(
 ) -> DeviceInfo:
     """Build DeviceInfo for a utility (electricity, district heating, etc.)."""
     identifier = f"{customer_id}_{place_id}" if place_id else customer_id
-    name = f"Karlstadsenergi ({address})" if address else "Karlstadsenergi"
+    name = f"Alingsås Energi ({address})" if address else "Alingsås Energi"
     return DeviceInfo(
         identifiers={(DOMAIN, identifier)},
         name=name,
-        manufacturer="Karlstads Energi",
+        manufacturer="Alingsås Energi",
         model=model_name,
         sw_version=VERSION,
     )
@@ -66,11 +66,11 @@ def _utility_device_info(
 def _dh_device_info(customer_id: str, address: str, place_id: str) -> DeviceInfo:
     """Build DeviceInfo for district heating sensors."""
     identifier = f"{customer_id}_{place_id}_dh" if place_id else f"{customer_id}_dh"
-    name = f"Karlstadsenergi Fjärrvärme ({address})" if address else "Karlstadsenergi Fjärrvärme"
+    name = f"Alingsås Energi Fjärrvärme ({address})" if address else "Alingsås Energi Fjärrvärme"
     return DeviceInfo(
         identifiers={(DOMAIN, identifier)},
         name=name,
-        manufacturer="Karlstads Energi",
+        manufacturer="Alingsås Energi",
         model="District Heating",
         sw_version=VERSION,
     )
@@ -156,10 +156,10 @@ def _resolve_site(runtime: Any) -> tuple[str, str]:
 
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001 -- required by HA's platform setup-entry contract
-    entry: KarlstadsenergiConfigEntry,
+    entry: AlingsasenergiConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Karlstadsenergi sensors."""
+    """Set up Alingsasenergi sensors."""
     runtime = entry.runtime_data
     customer_id = entry.data.get("customer_code") or entry.data[CONF_PERSONNUMMER]
 
@@ -227,7 +227,7 @@ async def async_setup_entry(
 
     # Electricity consumption + price sensors: always created so entities
     # don't disappear permanently after a transient startup failure.
-    # KarlstadsenergiEntity keeps the last value on failure; unavailable only when data is None.
+    # AlingsasenergiEntity keeps the last value on failure; unavailable only when data is None.
     if runtime.consumption_coordinator is not None:
         entities.append(
             ElectricityConsumptionSensor(
@@ -430,7 +430,7 @@ class _WasteCountdownRefreshMixin:
 
 class WasteCollectionSensor(
     _WasteCountdownRefreshMixin,
-    KarlstadsenergiEntity[KarlstadsenergiWasteCoordinator],
+    AlingsasenergiEntity[AlingsasenergiWasteCoordinator],
     SensorEntity,
 ):
     """Sensor for waste collection next pickup date."""
@@ -441,7 +441,7 @@ class WasteCollectionSensor(
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiWasteCoordinator,
+        coordinator: AlingsasenergiWasteCoordinator,
         customer_id: str,
         service: dict[str, Any],
     ) -> None:
@@ -462,15 +462,15 @@ class WasteCollectionSensor(
         # Review note (V7): Entity names use the Swedish waste type string
         # from the API (e.g. "Mat- och restavfall") intentionally. Translating
         # them would break the match with the actual service names shown on
-        # the Karlstadsenergi portal.
+        # the Alingsås Energi portal.
         self._attr_name = self._waste_type
 
     @property
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(
             identifiers={(DOMAIN, f"{self._customer_id}_{self._place_id}")},
-            name=f"Karlstadsenergi ({self._address})",
-            manufacturer="Karlstads Energi",
+            name=f"Alingsås Energi ({self._address})",
+            manufacturer="Alingsås Energi",
             model="Waste Collection",
             sw_version=VERSION,
         )
@@ -503,7 +503,7 @@ class WasteCollectionSensor(
 
 class WasteCollectionSummary(
     _WasteCountdownRefreshMixin,
-    KarlstadsenergiEntity[KarlstadsenergiWasteCoordinator],
+    AlingsasenergiEntity[AlingsasenergiWasteCoordinator],
     SensorEntity,
 ):
     """Sensor for waste collection from start page summary data."""
@@ -514,7 +514,7 @@ class WasteCollectionSummary(
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiWasteCoordinator,
+        coordinator: AlingsasenergiWasteCoordinator,
         customer_id: str,
         item: dict[str, Any],
     ) -> None:
@@ -535,8 +535,8 @@ class WasteCollectionSummary(
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(
             identifiers={(DOMAIN, f"{self._customer_id}")},
-            name=f"Karlstadsenergi ({self._address})",
-            manufacturer="Karlstads Energi",
+            name=f"Alingsås Energi ({self._address})",
+            manufacturer="Alingsås Energi",
             model="Waste Collection",
             sw_version=VERSION,
         )
@@ -568,7 +568,7 @@ class WasteCollectionSummary(
 
 
 class _UtilityConsumptionSensor(
-    KarlstadsenergiEntity[_UtilityConsumptionCoordinator],
+    AlingsasenergiEntity[_UtilityConsumptionCoordinator],
     SensorEntity,
 ):
     """Base sensor for utility consumption (electricity, district heating).
@@ -724,7 +724,7 @@ class ElectricityConsumptionSensor(_UtilityConsumptionSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiConsumptionCoordinator,
+        coordinator: AlingsasenergiConsumptionCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -749,7 +749,7 @@ class DistrictHeatingConsumptionSensor(_UtilityConsumptionSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiDistrictHeatingCoordinator,
+        coordinator: AlingsasenergiDistrictHeatingCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -779,7 +779,7 @@ class DistrictHeatingConsumptionSensor(_UtilityConsumptionSensor):
 
 
 class _UtilityPriceSensor(
-    KarlstadsenergiEntity[_UtilityConsumptionCoordinator],
+    AlingsasenergiEntity[_UtilityConsumptionCoordinator],
     SensorEntity,
 ):
     """Base sensor for utility price derived from fee breakdown.
@@ -911,7 +911,7 @@ class ElectricityPriceSensor(_UtilityPriceSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiConsumptionCoordinator,
+        coordinator: AlingsasenergiConsumptionCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -935,7 +935,7 @@ class DistrictHeatingPriceSensor(_UtilityPriceSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiDistrictHeatingCoordinator,
+        coordinator: AlingsasenergiDistrictHeatingCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -964,7 +964,7 @@ class DistrictHeatingPriceSensor(_UtilityPriceSensor):
 
 
 class _UtilityCostSensor(
-    KarlstadsenergiEntity[_UtilityConsumptionCoordinator],
+    AlingsasenergiEntity[_UtilityConsumptionCoordinator],
     SensorEntity,
 ):
     """Base monthly cost sensor for a specific fee type."""
@@ -1045,7 +1045,7 @@ class ElectricityCostSensor(_UtilityCostSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiConsumptionCoordinator,
+        coordinator: AlingsasenergiConsumptionCoordinator,
         customer_id: str,
         fee_id: str,
         fee_info: FeeSensorInfo,
@@ -1073,7 +1073,7 @@ class DistrictHeatingCostSensor(_UtilityCostSensor):
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiDistrictHeatingCoordinator,
+        coordinator: AlingsasenergiDistrictHeatingCoordinator,
         customer_id: str,
         fee_id: str,
         fee_info: FeeSensorInfo,
@@ -1106,7 +1106,7 @@ class DistrictHeatingCostSensor(_UtilityCostSensor):
 
 
 class DistrictHeatingFlowSensor(
-    KarlstadsenergiEntity[KarlstadsenergiDistrictHeatingCoordinator],
+    AlingsasenergiEntity[AlingsasenergiDistrictHeatingCoordinator],
     SensorEntity,
 ):
     """Sensor for district heating water flow (m³)."""
@@ -1121,7 +1121,7 @@ class DistrictHeatingFlowSensor(
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiDistrictHeatingCoordinator,
+        coordinator: AlingsasenergiDistrictHeatingCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -1192,7 +1192,7 @@ class DistrictHeatingFlowSensor(
 
 
 class DistrictHeatingDtSensor(
-    KarlstadsenergiEntity[KarlstadsenergiDistrictHeatingCoordinator],
+    AlingsasenergiEntity[AlingsasenergiDistrictHeatingCoordinator],
     SensorEntity,
 ):
     """Sensor for district heating temperature difference (dT).
@@ -1211,7 +1211,7 @@ class DistrictHeatingDtSensor(
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiDistrictHeatingCoordinator,
+        coordinator: AlingsasenergiDistrictHeatingCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -1290,14 +1290,14 @@ class DistrictHeatingDtSensor(
 
 # ── Spot price sensor ───────────────────────────────────────────
 
-_SPOT_BUCKET_LENGTH = datetime.timedelta(minutes=15)
+_SPOT_BUCKET_LENGTH = datetime.timedelta(hours=1)
 
 
 class SpotPriceSensor(
-    KarlstadsenergiEntity[KarlstadsenergiSpotPriceCoordinator],
+    AlingsasenergiEntity[AlingsasenergiSpotPriceCoordinator],
     SensorEntity,
 ):
-    """Current Nord Pool spot price from Evado public API.
+    """Current Nord Pool SE3 spot price from fore.energy public API.
 
     Compatible with HA Energy Dashboard.
     """
@@ -1308,12 +1308,12 @@ class SpotPriceSensor(
     _attr_icon = "mdi:flash"
     _attr_suggested_display_precision = 4
     _attr_translation_key = "spot_price"
-    # ~192 buckets per state change would bloat the recorder database.
+    # ~24 buckets per state change would bloat the recorder database.
     _unrecorded_attributes = frozenset({"prices_today", "prices_tomorrow"})
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiSpotPriceCoordinator,
+        coordinator: AlingsasenergiSpotPriceCoordinator,
         customer_id: str,
         address: str = "",
         place_id: str = "",
@@ -1387,7 +1387,7 @@ class SpotPriceSensor(
 
 
 class ContractSensor(
-    KarlstadsenergiEntity[KarlstadsenergiContractCoordinator],
+    AlingsasenergiEntity[AlingsasenergiContractCoordinator],
     SensorEntity,
 ):
     """Sensor showing contract details."""
@@ -1398,7 +1398,7 @@ class ContractSensor(
 
     def __init__(
         self,
-        coordinator: KarlstadsenergiContractCoordinator,
+        coordinator: AlingsasenergiContractCoordinator,
         customer_id: str,
         contract: dict[str, Any],
         address: str = "",

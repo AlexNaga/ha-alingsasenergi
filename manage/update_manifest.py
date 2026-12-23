@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-BASE = f"{os.getcwd()}/custom_components/karlstadsenergi"
+BASE = f"{os.getcwd()}/custom_components/alingsasenergi"
 
 
 def _requested_version() -> str:
