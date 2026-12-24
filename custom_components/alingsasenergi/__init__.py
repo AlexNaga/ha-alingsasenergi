@@ -1053,9 +1053,14 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
     async def _async_update_data(self) -> dict:
         """Fetch spot prices from fore.energy public API."""
         session = async_get_clientsession(self.hass)
+        today = dt_util.now().date()
+        params = {
+            "startDate": (today - timedelta(days=1)).isoformat(),
+            "endDate": (today + timedelta(days=1)).isoformat(),
+        }
         try:
             async with asyncio.timeout(15):
-                resp = await session.get(URL_SPOT_PRICES)
+                resp = await session.get(URL_SPOT_PRICES, params=params)
                 resp.raise_for_status()
                 data = await resp.json()
         except TimeoutError as err:
@@ -1079,7 +1084,8 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         Response format (JSON array):
         [{"date": "2026-03-26T23:00:00", "value": 1.23, "isPreliminary": false}, ...]
 
-        Prices are in SEK/kWh, hourly intervals, times in UTC.
+        Prices are in SEK/kWh, hourly intervals, naive timestamps in
+        Europe/Stockholm local time.
         """
         entries = data if isinstance(data, list) else []
         if not entries:
@@ -1098,10 +1104,12 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
             if not date_str or value is None:
                 continue
             try:
-                # fore.energy dates are UTC without explicit timezone
+                # fore.energy dates are Europe/Stockholm local time without
+                # an explicit timezone offset
                 start_dt = datetime.fromisoformat(date_str)
                 if start_dt.tzinfo is None:
-                    start_dt = start_dt.replace(tzinfo=UTC)
+                    start_dt = start_dt.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE)
+                start_dt = dt_util.as_utc(start_dt)
             except (ValueError, TypeError):
                 continue
             price_sek = round(float(value), 4)
