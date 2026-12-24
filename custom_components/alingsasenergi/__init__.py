@@ -1054,15 +1054,31 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         """Fetch spot prices from fore.energy public API."""
         session = async_get_clientsession(self.hass)
         today = dt_util.now().date()
-        params = {
-            "startDate": (today - timedelta(days=1)).isoformat(),
-            "endDate": (today + timedelta(days=1)).isoformat(),
-        }
+
+        async def _fetch_day(day: date) -> list:
+            params = {
+                "startDate": day.isoformat(),
+                "endDate": (day + timedelta(days=1)).isoformat(),
+            }
+            resp = await session.get(URL_SPOT_PRICES, params=params)
+            resp.raise_for_status()
+            payload = await resp.json()
+            return payload if isinstance(payload, list) else []
+
         try:
             async with asyncio.timeout(15):
-                resp = await session.get(URL_SPOT_PRICES, params=params)
-                resp.raise_for_status()
-                data = await resp.json()
+                data = await _fetch_day(today)
+                # The API accepts only one day per request. Tomorrow's values
+                # are all-zero placeholders until the day-ahead auction is
+                # published, so only include them when real prices exist.
+                try:
+                    tomorrow = await _fetch_day(today + timedelta(days=1))
+                    if any(
+                        e.get("value") not in (None, 0, 0.0) for e in tomorrow
+                    ):
+                        data = list(data) + tomorrow
+                except (TimeoutError, aiohttp.ClientError, ValueError):
+                    pass
         except TimeoutError as err:
             raise UpdateFailed(f"Spot price fetch timed out: {err}") from err
         except aiohttp.ClientError as err:
