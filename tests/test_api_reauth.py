@@ -92,9 +92,7 @@ class TestConsumptionReauthSuccess:
         expected = {"ConsumptionViewModel": {"value": 42}}
 
         # _request: first call raises AuthError, second succeeds
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         # authenticate_password succeeds on re-auth
         async def _do_auth():
@@ -114,9 +112,7 @@ class TestConsumptionReauthSuccess:
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -144,9 +140,7 @@ class TestConsumptionReauthSuccess:
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -166,9 +160,7 @@ class TestConsumptionReauthSuccess:
         api._authenticated = True
         expected = {"ConsumptionViewModel": {"value": 42}}
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -235,9 +227,7 @@ class TestFlexServicesReauthSuccess:
         api._authenticated = True
         expected = [{"ServiceId": 1, "Name": "Mat- och restavfall"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -275,9 +265,7 @@ class TestFlexServicesReauthSuccess:
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -298,9 +286,7 @@ class TestFlexServicesReauthSuccess:
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -319,9 +305,7 @@ class TestFlexServicesReauthSuccess:
         api._authenticated = True
         expected = [{"ServiceId": 1}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -347,9 +331,7 @@ class TestContractDetailsReauthSuccess:
         api._authenticated = True
         expected = [{"ContractId": "abc", "UtilityName": "Elnät"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -368,9 +350,7 @@ class TestContractDetailsReauthSuccess:
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -393,9 +373,7 @@ class TestContractDetailsReauthSuccess:
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -414,9 +392,7 @@ class TestContractDetailsReauthSuccess:
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True
@@ -435,9 +411,7 @@ class TestContractDetailsReauthSuccess:
         api._authenticated = True
         expected = [{"ContractId": "abc"}]
 
-        api._request = AsyncMock(
-            side_effect=[AlingsasenergiAuthError("Session expired"), expected]
-        )
+        api._request = AsyncMock(side_effect=[AlingsasenergiAuthError("Session expired"), expected])
 
         async def _do_auth():
             api._authenticated = True

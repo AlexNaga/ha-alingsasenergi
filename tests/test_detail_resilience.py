@@ -141,9 +141,7 @@ async def test_warns_once_per_outage_and_logs_recovery(caplog: pytest.LogCapture
     coord, api = _coordinator(customer_id="c1")
     coord._async_import_consumption_statistics = AsyncMock()
     coord._async_import_fee_statistics = AsyncMock()
-    api.async_get_hourly_consumption.side_effect = AlingsasenergiApiError(
-        "API returned status 500"
-    )
+    api.async_get_hourly_consumption.side_effect = AlingsasenergiApiError("API returned status 500")
 
     await coord._async_update_data()
     await coord._async_update_data()

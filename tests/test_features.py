@@ -84,9 +84,7 @@ def setup_environment() -> Iterator[SimpleNamespace]:
     with (
         patch("custom_components.alingsasenergi.AlingsasenergiApi", return_value=api),
         patch("custom_components.alingsasenergi._DataCache", _FakeCache),
-        patch(
-            "custom_components.alingsasenergi._migrate_waste_unique_ids", new_callable=AsyncMock
-        ),
+        patch("custom_components.alingsasenergi._migrate_waste_unique_ids", new_callable=AsyncMock),
         patch(
             "custom_components.alingsasenergi.async_track_time_interval", return_value=MagicMock()
         ) as heartbeat,

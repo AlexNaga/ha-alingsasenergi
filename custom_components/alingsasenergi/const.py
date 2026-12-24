@@ -21,9 +21,7 @@ URL_FLEX_DATES = (
     f"{BASE_URL}/Flex/FlexServices.aspx/GetNextPlannedFetchDatesOrPrintNameByFlexServiceIds"
 )
 URL_CONTRACT_DETAILS = f"{BASE_URL}/Contract/Contracts.aspx/GetContractDetails"
-URL_SPOT_PRICES = (
-    "https://energisystemet-api.fore.energy/api/area_prices/SE3/spot"
-)
+URL_SPOT_PRICES = "https://energisystemet-api.fore.energy/api/area_prices/SE3/spot"
 
 # Config keys
 CONF_PERSONNUMMER = "personnummer"

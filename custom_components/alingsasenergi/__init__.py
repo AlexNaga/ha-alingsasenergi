@@ -1073,9 +1073,7 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
                 # published, so only include them when real prices exist.
                 try:
                     tomorrow = await _fetch_day(today + timedelta(days=1))
-                    if any(
-                        e.get("value") not in (None, 0, 0.0) for e in tomorrow
-                    ):
+                    if any(e.get("value") not in (None, 0, 0.0) for e in tomorrow):
                         data = list(data) + tomorrow
                 except (TimeoutError, aiohttp.ClientError, ValueError):
                     pass

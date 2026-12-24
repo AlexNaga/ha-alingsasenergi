@@ -211,9 +211,7 @@ class TestWasteCountdownMidnightRefresh:
     async def test_added_to_hass_registers_midnight_refresh(self) -> None:
         sensor = _make_waste_sensor({"dates": {"1": "2026-04-15"}})
         sensor.hass = MagicMock()
-        with patch(
-            "custom_components.alingsasenergi.sensor.async_track_time_change"
-        ) as mock_track:
+        with patch("custom_components.alingsasenergi.sensor.async_track_time_change") as mock_track:
             await sensor.async_added_to_hass()
         mock_track.assert_called_once()
         args, kwargs = mock_track.call_args
@@ -227,9 +225,7 @@ class TestWasteCountdownMidnightRefresh:
             {"next_dates": [{"Type": "Mat- och restavfall", "Date": "2026-04-15"}]}
         )
         sensor.hass = MagicMock()
-        with patch(
-            "custom_components.alingsasenergi.sensor.async_track_time_change"
-        ) as mock_track:
+        with patch("custom_components.alingsasenergi.sensor.async_track_time_change") as mock_track:
             await sensor.async_added_to_hass()
         mock_track.assert_called_once()
 
