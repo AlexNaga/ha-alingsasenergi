@@ -17,10 +17,10 @@ STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
 
 def _utc_buckets(first: datetime, count: int) -> list[dict[str, Any]]:
-    """Contiguous 15-minute UTC buckets; the price encodes the index."""
+    """Contiguous 1-hour UTC buckets; the price encodes the index."""
     return [
         {
-            "start": first + timedelta(minutes=15 * i),
+            "start": first + timedelta(hours=i),
             "price_sek": round(i / 100, 4),
             "price_ore": float(i),
         }
@@ -47,16 +47,16 @@ def _local_midnight(day: date) -> datetime:
 @pytest.mark.parametrize(
     ("day", "expected"),
     [
-        (date(2026, 11, 10), 96),  # normal day
-        (date(2026, 3, 29), 92),  # spring forward (CET -> CEST)
-        (date(2026, 10, 25), 100),  # fall back (CEST -> CET)
+        (date(2026, 11, 10), 24),  # normal day
+        (date(2026, 3, 29), 23),  # spring forward (CET -> CEST)
+        (date(2026, 10, 25), 25),  # fall back (CEST -> CET)
     ],
 )
 def test_prices_today_bucketed_by_local_day(day: date, expected: int) -> None:
     midnight = _local_midnight(day)
     next_midnight = _local_midnight(day + timedelta(days=1))
     # Three days of buckets starting two hours before local midnight.
-    prices = _utc_buckets((midnight - timedelta(hours=2)).astimezone(UTC), 4 * 24 * 3)
+    prices = _utc_buckets((midnight - timedelta(hours=2)).astimezone(UTC), 24 * 3)
     attrs = _attrs_at(prices, midnight + timedelta(hours=12))
 
     today = attrs["prices_today"]
@@ -77,36 +77,36 @@ def test_prices_entry_format() -> None:
     start = datetime(2026, 11, 10, 13, 0, tzinfo=UTC)
     prices = [
         {"start": start, "price_sek": 3.3716, "price_ore": 337.16},
-        {"start": start + timedelta(minutes=15), "price_sek": 3.1, "price_ore": 310.0},
+        {"start": start + timedelta(hours=1), "price_sek": 3.1, "price_ore": 310.0},
     ]
     attrs = _attrs_at(prices, datetime(2026, 11, 10, 14, 5, tzinfo=STOCKHOLM))
     assert attrs["prices_today"][0] == {
         "start": "2026-11-10T14:00:00+01:00",
-        "end": "2026-11-10T14:15:00+01:00",
+        "end": "2026-11-10T15:00:00+01:00",
         "price": 3.3716,
     }
 
 
-def test_last_bucket_end_is_start_plus_15_min() -> None:
-    prices = _utc_buckets(datetime(2026, 11, 10, 22, 45, tzinfo=UTC), 1)  # 23:45 local
+def test_last_bucket_end_is_start_plus_1_hour() -> None:
+    prices = _utc_buckets(datetime(2026, 11, 10, 22, 0, tzinfo=UTC), 1)  # 23:00 local
     attrs = _attrs_at(prices, datetime(2026, 11, 10, 23, 50, tzinfo=STOCKHOLM))
     assert attrs["prices_today"][-1]["end"] == "2026-11-11T00:00:00+01:00"
 
 
 def test_prices_tomorrow_empty_until_published() -> None:
     midnight = _local_midnight(date(2026, 11, 10))
-    prices = _utc_buckets(midnight.astimezone(UTC), 96)
+    prices = _utc_buckets(midnight.astimezone(UTC), 24)
     attrs = _attrs_at(prices, midnight + timedelta(hours=10))
-    assert len(attrs["prices_today"]) == 96
+    assert len(attrs["prices_today"]) == 24
     assert attrs["prices_tomorrow"] == []
     assert "tomorrow_min" not in attrs
 
 
 def test_yesterday_buckets_excluded() -> None:
     midnight = _local_midnight(date(2026, 11, 10))
-    prices = _utc_buckets((midnight - timedelta(days=1)).astimezone(UTC), 96 * 2)
+    prices = _utc_buckets((midnight - timedelta(days=1)).astimezone(UTC), 24 * 2)
     attrs = _attrs_at(prices, midnight + timedelta(hours=1))
-    assert len(attrs["prices_today"]) == 96
+    assert len(attrs["prices_today"]) == 24
     assert attrs["prices_today"][0]["start"] == midnight.isoformat()
 
 

@@ -7,9 +7,9 @@ minimal MagicMock setups.
 
 from __future__ import annotations
 
-from datetime import UTC
-from typing import Any
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -50,8 +50,20 @@ def _make_api() -> MagicMock:
     return api
 
 
-def _response(*entries: dict) -> dict[str, Any]:
-    return {"timezone": "Europe/Stockholm", "spotprices": list(entries)}
+def _response(*entries: dict) -> list[dict]:
+    return list(entries)
+
+
+STOCKHOLM = ZoneInfo("Europe/Stockholm")
+
+
+def _parse_at(data, now_local: datetime):
+    fake_now = now_local.astimezone(UTC)
+    with patch("custom_components.alingsasenergi.datetime") as mock_dt:
+        mock_dt.now.return_value = fake_now
+        mock_dt.fromisoformat = datetime.fromisoformat
+        with patch("custom_components.alingsasenergi.dt_util.DEFAULT_TIME_ZONE", STOCKHOLM):
+            return parse(data)
 
 
 # ---------------------------------------------------------------------------
@@ -61,39 +73,35 @@ def _response(*entries: dict) -> dict[str, Any]:
 
 class TestParseSpotDataValid:
     def test_returns_region_se3(self) -> None:
-        data = _response(
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 52.5),
-        )
+        data = _response(_make_spotprice_entry("2026-03-29T10:00:00", 0.525))
         result = parse(data)
         assert result["region"] == "SE3"
 
-    def test_ore_to_sek_conversion(self) -> None:
-        data = _response(
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 52.5),
-        )
-        result = parse(data)
+    def test_value_is_sek_per_kwh(self) -> None:
+        data = _response(_make_spotprice_entry("2026-03-29T10:00:00", 0.525))
+        result = _parse_at(data, datetime(2026, 3, 29, 10, 30, tzinfo=STOCKHOLM))
         assert result["prices"][0]["price_sek"] == pytest.approx(0.525, abs=1e-4)
-        assert result["prices"][0]["price_ore"] == 52.5
+        assert result["prices"][0]["price_ore"] == pytest.approx(52.5, abs=1e-2)
 
     def test_two_entries_produce_two_price_points(self) -> None:
         data = _response(
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 52.5),
-            _make_spotprice_entry("2026-03-29T11:00:00+0000", 48.3),
+            _make_spotprice_entry("2026-03-29T10:00:00", 0.525),
+            _make_spotprice_entry("2026-03-29T11:00:00", 0.483),
         )
         result = parse(data)
         assert len(result["prices"]) == 2
 
     def test_prices_sorted_ascending_by_start(self) -> None:
         data = _response(
-            _make_spotprice_entry("2026-03-29T11:00:00+0000", 48.3),
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 52.5),
+            _make_spotprice_entry("2026-03-29T11:00:00", 0.483),
+            _make_spotprice_entry("2026-03-29T10:00:00", 0.525),
         )
         result = parse(data)
         starts = [p["start"] for p in result["prices"]]
         assert starts == sorted(starts)
 
     def test_each_price_point_has_required_keys(self) -> None:
-        data = _response(_make_spotprice_entry("2026-03-29T10:00:00+0000", 100.0))
+        data = _response(_make_spotprice_entry("2026-03-29T10:00:00", 1.0))
         result = parse(data)
         p = result["prices"][0]
         assert "start" in p
@@ -101,7 +109,7 @@ class TestParseSpotDataValid:
         assert "price_sek" in p
 
     def test_start_time_has_timezone_info(self) -> None:
-        data = _response(_make_spotprice_entry("2026-03-29T10:00:00+0000", 100.0))
+        data = _response(_make_spotprice_entry("2026-03-29T10:00:00", 1.0))
         result = parse(data)
         dt = result["prices"][0]["start"]
         assert dt.tzinfo is not None
@@ -113,67 +121,31 @@ class TestParseSpotDataValid:
 
 
 class TestParseSpotDataEmpty:
-    def test_empty_spotprices_returns_none_current_price(self) -> None:
-        result = parse({"spotprices": []})
+    def test_empty_list_returns_none_current_price(self) -> None:
+        result = parse([])
         assert result["current_price"] is None
 
-    def test_empty_spotprices_returns_empty_prices_list(self) -> None:
-        result = parse({"spotprices": []})
+    def test_empty_list_returns_empty_prices_list(self) -> None:
+        result = parse([])
         assert result["prices"] == []
 
-    def test_missing_spotprices_key_returns_defaults(self) -> None:
+    def test_non_list_returns_defaults(self) -> None:
         result = parse({})
         assert result["current_price"] is None
         assert result["prices"] == []
 
-    def test_entry_missing_start_time_is_skipped(self) -> None:
-        data = {"spotprices": [{"Spotprice": {"region": "SE3", "price": 100.0}}]}
-        result = parse(data)
+    def test_entry_missing_date_is_skipped(self) -> None:
+        result = parse([{"value": 1.0, "isPreliminary": False}])
         assert result["prices"] == []
 
-    def test_entry_missing_price_is_skipped(self) -> None:
-        data = {
-            "spotprices": [
-                {
-                    "Spotprice": {
-                        "region": "SE3",
-                        "start_time": "2026-03-29T10:00:00+0000",
-                    }
-                }
-            ]
-        }
+    def test_entry_missing_value_is_skipped(self) -> None:
+        data = [{"date": "2026-03-29T10:00:00", "isPreliminary": False}]
         result = parse(data)
         assert result["prices"] == []
 
     def test_entry_invalid_timestamp_is_skipped(self) -> None:
-        data = {
-            "spotprices": [
-                {
-                    "Spotprice": {
-                        "region": "SE3",
-                        "start_time": "not-a-date",
-                        "price": 50.0,
-                    }
-                }
-            ]
-        }
-        result = parse(data)
+        result = parse([_make_spotprice_entry("not-a-date", 0.5)])
         assert result["prices"] == []
-
-    def test_spotprices_explicit_null_returns_defaults(self) -> None:
-        result = parse({"spotprices": None})
-        assert result["current_price"] is None
-        assert result["prices"] == []
-
-    def test_spotprice_entry_explicit_null_is_skipped(self) -> None:
-        data = {
-            "spotprices": [
-                {"Spotprice": None},
-                _make_spotprice_entry("2026-03-29T10:00:00+0000", 52.5),
-            ]
-        }
-        result = parse(data)
-        assert len(result["prices"]) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -183,33 +155,21 @@ class TestParseSpotDataEmpty:
 
 class TestParseSpotDataCurrentPrice:
     def test_current_price_is_none_before_all_buckets(self) -> None:
-        from datetime import datetime
-
         data = _response(
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 100.0),
-            _make_spotprice_entry("2026-03-29T10:15:00+0000", 110.0),
+            _make_spotprice_entry("2026-03-29T10:00:00", 1.0),
+            _make_spotprice_entry("2026-03-29T11:00:00", 1.1),
         )
-        fake_now = datetime(2026, 3, 29, 9, 59, 59, tzinfo=UTC)
-        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
-            mock_dt.now.return_value = fake_now
-            mock_dt.fromisoformat = datetime.fromisoformat
-            result = parse(data)
+        result = _parse_at(data, datetime(2026, 3, 29, 9, 59, 59, tzinfo=STOCKHOLM))
         assert result["current_price"] is None
 
     def test_current_price_matches_active_bucket(self) -> None:
-        from datetime import datetime
-
         data = _response(
-            _make_spotprice_entry("2026-03-29T10:00:00+0000", 100.0),
-            _make_spotprice_entry("2026-03-29T10:15:00+0000", 110.0),
-            _make_spotprice_entry("2026-03-29T10:30:00+0000", 120.0),
+            _make_spotprice_entry("2026-03-29T10:00:00", 1.0),
+            _make_spotprice_entry("2026-03-29T11:00:00", 1.1),
+            _make_spotprice_entry("2026-03-29T12:00:00", 1.2),
         )
-        fake_now = datetime(2026, 3, 29, 10, 20, 0, tzinfo=UTC)
-        with patch("custom_components.alingsasenergi.datetime") as mock_dt:
-            mock_dt.now.return_value = fake_now
-            mock_dt.fromisoformat = datetime.fromisoformat
-            result = parse(data)
-        assert result["current_price"] == pytest.approx(1.10, abs=1e-4)
+        result = _parse_at(data, datetime(2026, 3, 29, 11, 30, tzinfo=STOCKHOLM))
+        assert result["current_price"] == pytest.approx(1.1, abs=1e-4)
 
 
 # ---------------------------------------------------------------------------
