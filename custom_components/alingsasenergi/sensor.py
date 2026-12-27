@@ -1348,6 +1348,12 @@ class SpotPriceSensor(
         if current_sek is not None:
             attrs["price_ore_kwh"] = round(current_sek * 100, 2)
 
+        # Month-to-date average spot price (ex VAT), for monthly-average
+        # contracts such as Alingsås Energi "Rörligt månadspris".
+        if data.get("month_average") is not None:
+            attrs["month_average"] = data["month_average"]
+            attrs["month_hours"] = data.get("month_hours")
+
         # Bucket prices by local start date (local time gives correct day
         # boundaries, including DST change days with 92/100 buckets).
         prices = data.get("prices") or []

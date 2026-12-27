@@ -1049,6 +1049,10 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         # treat spot price uniformly (see _CookieSavingCoordinator).
         self.last_success_time: datetime | None = None
         self.on_success_callback: Callable[[str, dict, datetime], None] | None = None
+        # Per-day parsed prices for the current month, used to expose the
+        # month-to-date average spot price (Alingsås bills monthly average
+        # spot for "Rörligt månadspris" contracts).
+        self._month_prices: dict[str, list[dict]] = {}
 
     async def _async_update_data(self) -> dict:
         """Fetch spot prices from fore.energy public API."""
@@ -1086,6 +1090,46 @@ class AlingsasenergiSpotPriceCoordinator(DataUpdateCoordinator[dict]):
         except Exception as err:
             raise UpdateFailed(f"Spot price fetch failed: {err}") from err
         result = self._parse_spot_data(data)
+
+        # Build month-to-date average spot price. Alingsås Energi's
+        # "Rörligt månadspris" contract bills the monthly average spot, so
+        # the dashboard should not use the hourly-weighted spot cost.
+        month_prefix = today.strftime("%Y-%m")
+        self._month_prices = {
+            k: v for k, v in self._month_prices.items() if k.startswith(month_prefix)
+        }
+        today_key = today.isoformat()
+        self._month_prices[today_key] = [
+            p for p in result["prices"] if dt_util.as_local(p["start"]).date() == today
+        ]
+        missing_days = [
+            today.replace(day=day_num)
+            for day_num in range(1, today.day)
+            if today.replace(day=day_num).isoformat() not in self._month_prices
+        ]
+        if missing_days:
+            try:
+                async with asyncio.timeout(30):
+                    for day in missing_days:
+                        try:
+                            raw = await _fetch_day(day)
+                            if raw:
+                                parsed = self._parse_spot_data(raw)["prices"]
+                                self._month_prices[day.isoformat()] = parsed
+                        except (TimeoutError, aiohttp.ClientError, ValueError, TypeError):
+                            continue
+            except TimeoutError:
+                pass
+        now = dt_util.utcnow()
+        month_prices = [
+            p for day_prices in self._month_prices.values() for p in day_prices if p["start"] <= now
+        ]
+        if month_prices:
+            result["month_average"] = round(
+                sum(p["price_sek"] for p in month_prices) / len(month_prices), 4
+            )
+            result["month_hours"] = len(month_prices)
+
         self.last_success_time = dt_util.utcnow()
         if self.on_success_callback is not None:
             self.on_success_callback(self.name, result, self.last_success_time)
